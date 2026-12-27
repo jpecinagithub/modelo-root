@@ -120,11 +120,17 @@ class ServerTest(unittest.TestCase):
         self.server_mod.LLAMA_URL = ""
         self.server_mod.API_KEY = ""
         self.server_mod.RATE_LOG.clear()
+        self.server_mod.TRANSLATE_CACHE.clear()
+        self.server_mod.TRANSLATE_RATE_LOG.clear()
+        self._orig_providers = self.server_mod.TRANSLATE_PROVIDERS
         StubLlama.delay = 0.0
         StubLlama.last_payload = None
         for name in ("status.json", "metrics.jsonl", "checkpoints.json",
                      "tokenizer.json"):
             (self.data_dir / name).unlink(missing_ok=True)
+
+    def tearDown(self):
+        self.server_mod.TRANSLATE_PROVIDERS = self._orig_providers
 
     # -- honest empty state ---------------------------------------------
     def test_health(self):
@@ -196,6 +202,79 @@ class ServerTest(unittest.TestCase):
         code, body = http("GET", self.base + "/api/tokenizer")
         self.assertEqual(code, 200)
         self.assertIn("vocab", body)
+
+    # -- translation proxy (tokenizer tester) ---------------------------
+    def test_translate_with_stub_and_cache(self):
+        calls = []
+
+        def fake(text, source, target):
+            calls.append((text, source, target))
+            return "The root grows" if target == "en" else "La raíz crece"
+
+        self.server_mod.TRANSLATE_PROVIDERS = (("stub", fake),)
+        code, body = http("POST", self.base + "/api/translate",
+                          {"text": "La raíz crece", "source": "auto"})
+        data = json.loads(body)
+        self.assertEqual(code, 200)
+        self.assertEqual(data["text"], "The root grows")
+        self.assertEqual((data["source"], data["target"]), ("es", "en"))
+        self.assertEqual(data["provider"], "stub")
+        self.assertFalse(data["cached"])
+        # Second identical request: cache hit, provider not called again.
+        code, body = http("POST", self.base + "/api/translate",
+                          {"text": "La raíz crece", "source": "es"})
+        data = json.loads(body)
+        self.assertEqual(code, 200)
+        self.assertTrue(data["cached"])
+        self.assertEqual(len(calls), 1)
+        # English input detects en and targets es.
+        code, body = http("POST", self.base + "/api/translate",
+                          {"text": "The root grows under the ground",
+                           "source": "auto"})
+        data = json.loads(body)
+        self.assertEqual((data["source"], data["target"]), ("en", "es"))
+        self.assertEqual(data["text"], "La raíz crece")
+
+    def test_translate_fallback_and_honest_failure(self):
+        def boom(text, source, target):
+            raise ValueError("provider down")
+
+        def fake(text, source, target):
+            return "fallback translation"
+
+        self.server_mod.TRANSLATE_PROVIDERS = (
+            ("down", boom), ("stub", fake))
+        code, body = http("POST", self.base + "/api/translate",
+                          {"text": "Hola mundo", "source": "es"})
+        self.assertEqual(code, 200)
+        self.assertEqual(json.loads(body)["provider"], "stub")
+        # All providers down: honest 502, no invented translation.
+        self.server_mod.TRANSLATE_PROVIDERS = (("down", boom),)
+        code, body = http("POST", self.base + "/api/translate",
+                          {"text": "Otra frase distinta", "source": "es"})
+        data = json.loads(body)
+        self.assertEqual(code, 502)
+        self.assertEqual(data["error"], "translation_unavailable")
+        self.assertIn("a mano", data["message_es"])
+
+    def test_translate_validation(self):
+        code, _ = http("POST", self.base + "/api/translate",
+                       {"text": "  ", "source": "es"})
+        self.assertEqual(code, 400)
+        code, body = http("POST", self.base + "/api/translate",
+                          {"text": "x" * 501, "source": "es"})
+        self.assertEqual(code, 400)
+        self.assertEqual(json.loads(body)["error"], "text_too_long")
+        code, _ = http("POST", self.base + "/api/translate",
+                       {"text": "Hola", "source": "fr"})
+        self.assertEqual(code, 400)
+
+    def test_detect_language(self):
+        d = self.server_mod.detect_language
+        self.assertEqual(d("La raíz crece bajo la tierra"), "es")
+        self.assertEqual(d("No me toques los cojones"), "es")
+        self.assertEqual(d("The root grows under the ground"), "en")
+        self.assertEqual(d("Do not touch my balls"), "en")
 
     # -- generation with stub llama.cpp ----------------------------------
     def test_generate_success_and_limits(self):

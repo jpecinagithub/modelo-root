@@ -359,3 +359,7 @@ canvas.sim { width: 100%; max-width: 520px; height: auto; display: block; backgr
   .nav { display: none; }
   .hero { padding-top: 34px; }
 }
+
+/* probador de tokenizador: distintivo original/traducción */
+.tok-badge { font-style: normal; font-weight: 400; opacity: .75; font-size: .85em; }
+#tok-translate-status { min-height: 1.2em; }

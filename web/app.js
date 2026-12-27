@@ -965,6 +965,20 @@ function tokensHtml(tokens) {
     `<span class="token" style="background:${TOKEN_COLORS[i % TOKEN_COLORS.length]}" title="${esc(tok.piece)}">${esc(tok.text === " " ? "␣" : tok.text)}<span class="id">${tok.id ?? "?"}</span></span>`).join("")}</div>`;
 }
 
+function detectTokLanguage(text) {
+  const lowered = text.toLowerCase();
+  if (/[áéíóúñü¿¡]/.test(lowered)) return "es";
+  const esWords = new Set(["el","la","los","las","un","una","de","en","y","que","es","no","me","te","se","con","por","para","del","al","lo","como","pero","más","muy","ya","este","esta","esto","son","está","hola","gracias","raíz","modelo"]);
+  const enWords = new Set(["the","a","an","of","in","and","that","is","not","me","you","with","for","to","it","as","but","more","very","this","are","hello","thanks","root","model","do","does"]);
+  let es = 0, en = 0;
+  for (const w of lowered.split(/\s+/)) {
+    const clean = w.replace(/[.,;:!?()[\]"]/g, "");
+    if (esWords.has(clean)) es++;
+    if (enWords.has(clean)) en++;
+  }
+  return es >= en ? "es" : "en";
+}
+
 function renderTokenizer() {
   const panel = $("#tokenizer-panel");
   if (!state.tokenizer) {
@@ -976,20 +990,39 @@ function renderTokenizer() {
     </div>`;
     return;
   }
+  const L = {
+    free: lang === "es" ? "Texto libre (escribe en español o en inglés)" : "Free text (write in Spanish or English)",
+    same: lang === "es" ? "El mismo significado en ES y EN (editable)" : "The same meaning in ES and EN (editable)",
+    original: lang === "es" ? "original" : "original",
+    auto: lang === "es" ? "traducción automática" : "automatic translation",
+    manual: lang === "es" ? "editado a mano" : "edited by hand",
+    translating: lang === "es" ? "Traduciendo…" : "Translating…",
+    unavailable: lang === "es"
+      ? "La traducción automática no está disponible ahora; puedes escribirla a mano."
+      : "Automatic translation is not available right now; you can type it by hand.",
+    tooLong: lang === "es"
+      ? "Texto demasiado largo para la traducción automática (máximo 500 caracteres); puedes escribir la traducción a mano."
+      : "Text too long for automatic translation (500 characters max); you can type the translation by hand.",
+    privacy: lang === "es"
+      ? "Al escribir, el texto se envía a un servicio externo gratuito de traducción solo para traducirlo al otro idioma. La tokenización ocurre en tu navegador y no hay cuentas."
+      : "As you type, the text is sent to a free external translation service only to translate it into the other language. Tokenization happens in your browser and there are no accounts.",
+  };
   panel.innerHTML = `
     <p class="hint">${lang === "es" ? "Tokenizador real cargado" : "Real tokenizer loaded"}:
       <b>${fmt(state.tokenizer.vocabSize)}</b> ${lang === "es" ? "piezas" : "pieces"} ·
       <b>${fmt(state.tokenizer.mergesCount)}</b> ${lang === "es" ? "fusiones BPE" : "BPE merges"}.
       ${lang === "es" ? "La codificación ocurre en tu navegador." : "Encoding happens in your browser."}</p>
-    <label class="field"><span>${lang === "es" ? "Texto libre" : "Free text"}</span>
+    <label class="field"><span>${L.free}</span>
       <textarea id="tok-input" rows="3">${esc(TOK_EXAMPLES[lang])}</textarea></label>
     <div id="tok-output"></div>
-    <h4 style="margin:20px 0 8px">${lang === "es" ? "El mismo significado en ES y EN (editable)" : "The same meaning in ES and EN (editable)"}</h4>
+    <h4 style="margin:20px 0 8px">${L.same}</h4>
     <div class="grid-2">
-      <label class="field"><span>Español</span><textarea id="tok-es" rows="2">${esc(TOK_EXAMPLES.es)}</textarea></label>
-      <label class="field"><span>English</span><textarea id="tok-en" rows="2">${esc(TOK_EXAMPLES.en)}</textarea></label>
+      <label class="field"><span>Español <em class="tok-badge" id="tok-es-badge"></em></span><textarea id="tok-es" rows="2">${esc(TOK_EXAMPLES.es)}</textarea></label>
+      <label class="field"><span>English <em class="tok-badge" id="tok-en-badge"></em></span><textarea id="tok-en" rows="2">${esc(TOK_EXAMPLES.en)}</textarea></label>
     </div>
-    <div id="tok-compare"></div>`;
+    <p class="hint" id="tok-translate-status" aria-live="polite"></p>
+    <div id="tok-compare"></div>
+    <p class="hint">${L.privacy}</p>`;
 
   const update = () => {
     const text = $("#tok-input").value;
@@ -1016,7 +1049,72 @@ function renderTokenizer() {
         : `ES/EN ratio: <b>${ratio}</b>. Near 1.00 = balanced tokenizer; well above, Spanish would be overpaying.`}</p>
       <div class="grid-2"><div>${tokensHtml(esTokens)}</div><div>${tokensHtml(enTokens)}</div></div>`;
   };
-  ["tok-input", "tok-es", "tok-en"].forEach((id) => $("#" + id).addEventListener("input", update));
+
+  // Automatic ES<->EN fill: typing in the main field fills the original
+  // side at once and, after a short pause, the translated side via
+  // /api/translate. Manual edits to ES/EN are never overwritten until
+  // the main text changes again.
+  let debounce = null;
+  let requestSeq = 0;
+  const manual = { es: false, en: false };
+  const setBadge = (side, label) => { $("#tok-" + side + "-badge").textContent = label ? "· " + label : ""; };
+  const setStatus = (msg) => { $("#tok-translate-status").textContent = msg || ""; };
+  setBadge(lang, L.original);
+  setBadge(lang === "es" ? "en" : "es", L.auto);
+
+  const autoTranslate = async (text, source) => {
+    const target = source === "es" ? "en" : "es";
+    const seq = ++requestSeq;
+    setStatus(L.translating);
+    try {
+      const resp = await fetch("api/translate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text, source }),
+      });
+      const data = await resp.json().catch(() => ({}));
+      if (seq !== requestSeq) return; // a newer text superseded this one
+      if (!resp.ok || !data.text) {
+        setStatus(lang === "es" ? (data.message_es || L.unavailable) : (data.message_en || L.unavailable));
+        return;
+      }
+      if (!manual[target]) {
+        $("#tok-" + target).value = data.text;
+        setBadge(target, L.auto);
+      }
+      setStatus("");
+      update();
+    } catch {
+      if (seq === requestSeq) setStatus(L.unavailable);
+    }
+  };
+
+  $("#tok-input").addEventListener("input", () => {
+    update();
+    const text = $("#tok-input").value.trim();
+    manual.es = false; manual.en = false;
+    clearTimeout(debounce);
+    if (!text) {
+      requestSeq++;
+      $("#tok-es").value = ""; $("#tok-en").value = "";
+      setBadge("es", ""); setBadge("en", ""); setStatus("");
+      update();
+      return;
+    }
+    const source = detectTokLanguage(text);
+    const target = source === "es" ? "en" : "es";
+    $("#tok-" + source).value = text;
+    setBadge(source, L.original);
+    setBadge(target, "");
+    update();
+    if ([...text].length > 500) { setStatus(L.tooLong); return; }
+    debounce = setTimeout(() => autoTranslate(text, source), 750);
+  });
+  ["es", "en"].forEach((side) => $("#tok-" + side).addEventListener("input", () => {
+    manual[side] = true;
+    setBadge(side, L.manual);
+    update();
+  }));
   update();
 }
 

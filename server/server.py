@@ -24,6 +24,10 @@ Serves the static classroom in ../web and a small JSON API:
                           "stream": false the reply is one JSON object.
                           Same queue of 1 and per-IP limits as /api/generate
                           (shared lock and counters); 503 while no model.
+  POST /api/translate     free ES<->EN translation proxy for the tokenizer
+                          tester (MyMemory, then Google gtx fallback; no
+                          key, short timeout, in-memory cache, per-IP
+                          limits); honest 502 when both providers fail
   POST /api/attention     prepared interface; 501 until first checkpoint
   GET  /api/embeddings/neighbors?word=   prepared interface; 501 for now
 
@@ -41,6 +45,9 @@ Environment:
   ROOT_RATE_PER_DAY    generations per IP per day    (default 120)
   ROOT_MAX_TOKENS      max tokens per generation     (default 300)
   ROOT_LLAMA_TIMEOUT   seconds to wait for llama.cpp  (default 180)
+  ROOT_TRANSLATE_TIMEOUT  seconds per translation provider (default 6)
+  ROOT_TRANSLATE_MAX_CHARS  max characters per translation (default 500)
+  ROOT_TRANSLATE_RATE_PER_HOUR  translations per IP per hour (default 120)
 
 Chat prompt formats (the contract the training phases must honour)
 ------------------------------------------------------------------
@@ -99,7 +106,7 @@ import urllib.request
 from collections import defaultdict, deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, unquote, urlparse
+from urllib.parse import parse_qs, quote, unquote, urlencode, urlparse
 
 HERE = Path(__file__).resolve().parent
 
@@ -113,12 +120,22 @@ RATE_PER_HOUR = int(os.environ.get("ROOT_RATE_PER_HOUR", "30"))
 RATE_PER_DAY = int(os.environ.get("ROOT_RATE_PER_DAY", "120"))
 MAX_TOKENS = int(os.environ.get("ROOT_MAX_TOKENS", "300"))
 LLAMA_TIMEOUT = float(os.environ.get("ROOT_LLAMA_TIMEOUT", "180"))
+TRANSLATE_TIMEOUT = float(os.environ.get("ROOT_TRANSLATE_TIMEOUT", "6"))
+TRANSLATE_MAX_CHARS = int(os.environ.get("ROOT_TRANSLATE_MAX_CHARS", "500"))
+TRANSLATE_RATE_PER_HOUR = int(
+    os.environ.get("ROOT_TRANSLATE_RATE_PER_HOUR", "120"))
 
 # One generation at a time: the Oracle box is shared with other services.
 GENERATE_LOCK = threading.Lock()
 # Per-IP generation timestamps for rate limiting.
 RATE_LOG = defaultdict(deque)
 RATE_LOCK = threading.Lock()
+# Translation cache: (text, source, target) -> (translated, provider).
+# Bounded FIFO so a public endpoint cannot grow memory without limit.
+TRANSLATE_CACHE = {}
+TRANSLATE_CACHE_LOCK = threading.Lock()
+TRANSLATE_CACHE_MAX = 500
+TRANSLATE_RATE_LOG = defaultdict(deque)
 
 MODEL_CARD = {
     "name": "Modelo ROOT",
@@ -328,6 +345,113 @@ def build_status():
     return status
 
 
+# -- free ES<->EN translation (tokenizer tester) --------------------------
+# No API key anywhere: MyMemory's free anonymous endpoint first, Google's
+# public gtx endpoint as fallback. Both are rate-limited by provider and
+# by source IP, so results are cached and failures are reported honestly
+# (502) instead of inventing a translation. The visitor's text leaves
+# this server only to be translated; the UI says so.
+
+ES_HINT_WORDS = {
+    "el", "la", "los", "las", "un", "una", "de", "en", "y", "que", "es",
+    "no", "me", "te", "se", "con", "por", "para", "del", "al", "lo",
+    "como", "pero", "más", "muy", "ya", "este", "esta", "esto", "son",
+    "está", "hola", "gracias", "raíz", "modelo",
+}
+EN_HINT_WORDS = {
+    "the", "a", "an", "of", "in", "and", "that", "is", "not", "me",
+    "you", "with", "for", "to", "it", "as", "but", "more", "very",
+    "this", "are", "hello", "thanks", "root", "model", "do", "does",
+}
+
+
+def detect_language(text):
+    """Very small ES/EN detector: accents first, then stopword counts."""
+    lowered = text.lower()
+    if any(ch in lowered for ch in "áéíóúñü¿¡"):
+        return "es"
+    words = [w.strip(".,;:!?()[]\"") for w in lowered.split()]
+    es = sum(1 for w in words if w in ES_HINT_WORDS)
+    en = sum(1 for w in words if w in EN_HINT_WORDS)
+    return "es" if es >= en else "en"
+
+
+def _fetch_json(url):
+    request = urllib.request.Request(
+        url, headers={"User-Agent": "ModeloROOT-aula/1.0"})
+    with urllib.request.urlopen(request, timeout=TRANSLATE_TIMEOUT) as resp:
+        return json.loads(resp.read().decode("utf-8"))
+
+
+def translate_mymemory(text, source, target):
+    url = "https://api.mymemory.translated.net/get?" + urlencode(
+        {"q": text, "langpair": f"{source}|{target}"})
+    data = _fetch_json(url)
+    if str(data.get("responseStatus")) != "200":
+        raise ValueError(f"mymemory status {data.get('responseStatus')}")
+    translated = (data.get("responseData") or {}).get("translatedText", "")
+    translated = translated.strip()
+    # MyMemory reports quota/length problems inside translatedText.
+    if not translated or "MYMEMORY WARNING" in translated.upper() \
+            or "QUERY LENGTH LIMIT" in translated.upper() \
+            or "INVALID" in translated.upper()[:40]:
+        raise ValueError("mymemory quota or invalid response")
+    return translated
+
+
+def translate_google(text, source, target):
+    url = "https://translate.googleapis.com/translate_a/single?" + urlencode(
+        {"client": "gtx", "sl": source, "tl": target, "dt": "t", "q": text})
+    data = _fetch_json(url)
+    segments = data[0] if isinstance(data, list) and data else None
+    if not segments:
+        raise ValueError("google empty response")
+    translated = "".join(seg[0] for seg in segments if seg and seg[0]).strip()
+    if not translated:
+        raise ValueError("google empty translation")
+    return translated
+
+
+TRANSLATE_PROVIDERS = (
+    ("mymemory", translate_mymemory),
+    ("google", translate_google),
+)
+
+
+def translate_text(text, source, target):
+    """Return (translated, provider, cached). Raise ValueError if all fail."""
+    key = (text, source, target)
+    with TRANSLATE_CACHE_LOCK:
+        hit = TRANSLATE_CACHE.get(key)
+    if hit:
+        return hit[0], hit[1], True
+    errors = []
+    for name, fn in TRANSLATE_PROVIDERS:
+        try:
+            translated = fn(text, source, target)
+        except Exception as exc:  # provider down/rate-limited: try next
+            errors.append(f"{name}: {exc}")
+            continue
+        with TRANSLATE_CACHE_LOCK:
+            while len(TRANSLATE_CACHE) >= TRANSLATE_CACHE_MAX:
+                TRANSLATE_CACHE.pop(next(iter(TRANSLATE_CACHE)))
+            TRANSLATE_CACHE[key] = (translated, name)
+        return translated, name, False
+    raise ValueError("; ".join(errors))
+
+
+def translate_rate_limit_ok(ip):
+    now = time.time()
+    with RATE_LOCK:
+        log = TRANSLATE_RATE_LOG[ip]
+        while log and log[0] < now - 3600:
+            log.popleft()
+        if len(log) >= TRANSLATE_RATE_PER_HOUR:
+            return False
+        log.append(now)
+        return True
+
+
 def rate_limit_ok(ip):
     now = time.time()
     with RATE_LOCK:
@@ -408,6 +532,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.handle_generate()
         if path == "/api/chat":
             return self.handle_chat()
+        if path == "/api/translate":
+            return self.handle_translate()
         if path == "/api/attention":
             return self.send_json(501, {
                 "error": "not_available_yet",
@@ -432,6 +558,63 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "public, max-age=3600")
         self.end_headers()
         self.wfile.write(body)
+
+    def handle_translate(self):
+        payload = self.read_body_json()
+        if not isinstance(payload, dict):
+            return self.send_json(400, {"error": "invalid_json"})
+        text = str(payload.get("text", "")).strip()
+        if not text:
+            return self.send_json(400, {"error": "empty_text"})
+        if len(text) > TRANSLATE_MAX_CHARS:
+            return self.send_json(400, {
+                "error": "text_too_long",
+                "max_chars": TRANSLATE_MAX_CHARS,
+                "message_es": "La traducción automática admite hasta "
+                              f"{TRANSLATE_MAX_CHARS} caracteres; "
+                              "puedes escribir la traducción a mano.",
+                "message_en": "Automatic translation accepts up to "
+                              f"{TRANSLATE_MAX_CHARS} characters; "
+                              "you can type the translation by hand.",
+            })
+        source = payload.get("source", "auto")
+        if source not in ("es", "en", "auto"):
+            return self.send_json(400, {"error": "invalid_source"})
+        if source == "auto":
+            source = detect_language(text)
+        target = "en" if source == "es" else "es"
+        if payload.get("target") not in (None, target):
+            return self.send_json(400, {"error": "invalid_target"})
+        # Cache hits are free and do not consume the visitor's quota.
+        with TRANSLATE_CACHE_LOCK:
+            cached = (text, source, target) in TRANSLATE_CACHE
+        if not cached and not translate_rate_limit_ok(self.client_ip()):
+            return self.send_json(429, {
+                "error": "rate_limited",
+                "message_es": "Límite de traducciones alcanzado. "
+                              "Puedes escribir la traducción a mano.",
+                "message_en": "Translation limit reached. "
+                              "You can type the translation by hand.",
+            })
+        try:
+            translated, provider, was_cached = translate_text(
+                text, source, target)
+        except ValueError as exc:
+            return self.send_json(502, {
+                "error": "translation_unavailable",
+                "detail": str(exc)[:300],
+                "message_es": "La traducción automática no está disponible "
+                              "ahora; puedes escribirla a mano.",
+                "message_en": "Automatic translation is not available "
+                              "right now; you can type it by hand.",
+            })
+        return self.send_json(200, {
+            "text": translated,
+            "source": source,
+            "target": target,
+            "provider": provider,
+            "cached": was_cached,
+        })
 
     def handle_generate(self):
         if API_KEY and self.headers.get("X-API-Key", "") != API_KEY:
