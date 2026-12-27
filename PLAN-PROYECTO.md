@@ -118,3 +118,14 @@ Mezcla propuesta, solo fuentes con licencia clara:
   de Jon tras el aviso de que el notebook lleva el código embebido en
   base64 y se ejecuta en Kaggle; sin kernel creado ni cuota consumida.
   Con ese OK se lanza y se fija tamaño/tokens con la regla ya escrita.
+- **Humo lanzado 2026-12-27 15:59 CET** con la confirmación expresa de
+  Jon («Lanza el notebook con el código embebido en Kaggle»): push OK
+  (jonpecia/modelo-root-humo v1, privado, T4×2, internet), pero a las
+  18:00 CET seguía **queued** tras 2 h sin arrancar. Colas GPU de
+  diciembre de 2026 disparadas (posiciones >2.000, esperas >40 h
+  reportadas; demanda duplicada según Kaggle). Sin ritmo medido no se
+  fija tamaño/tokens. Alternativas a decidir por Jon: esperar,
+  interactiva vigilada, cancelar/relanzar, TPU v5e-8 (cuota separada
+  ~20 h/semana, sesiones ≤9 h, requiere verificación de identidad y
+  adaptar el código a PyTorch/XLA) o GPU alquilada unas horas solo con
+  OK expreso y tope cerrado. No cancelar ni relanzar sin su elección.
