@@ -65,7 +65,7 @@
     "keep_periodic": 1,
     "learning_rate": 0.0006,
     "log_every_steps": 10,
-    "micro_batch_size": 16,
+    "micro_batch_size": 4,
     "min_lr_ratio": 0.1,
     "seed": 20261227,
     "seq_len": 1024,

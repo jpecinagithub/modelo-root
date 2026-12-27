@@ -35,7 +35,32 @@ def _ejecutar(argumentos: list[str], entrada: str | None = None) -> dict:
 
 
 def get(ruta: str, query: dict | None = None) -> dict:
-    """GET /ruta?query -> cuerpo JSON de la respuesta."""
+    """GET /ruta?query -> cuerpo JSON de la respuesta.
+
+    /kernels/output se pide directo (sin pasar por el cliente CLI, que
+    trunca su salida a 20.000 caracteres y rompía el JSON del log: así se
+    ocultó la causa del error del humo del 27-12-2026). El secreto sigue
+    yendo por surrogate; nunca aparece en este código.
+    """
+    if ruta == "/kernels/output":
+        sys.path.insert(0, "/opt/muse/skills/custom-connector-setup/bin")
+        from dynamic_credentials import (add_surrogate_to_request,
+                                         read_json_response)
+        import urllib.request
+
+        class _SinRedirect(urllib.request.HTTPRedirectHandler):
+            def redirect_request(self, *args):
+                raise RuntimeError("redirect refused, verify the endpoint")
+
+        qs = urllib.parse.urlencode(query or {})
+        req = urllib.request.Request(
+            "https://www.kaggle.com/api/v1/kernels/output?" + qs,
+            headers={"Accept": "application/json"})
+        add_surrogate_to_request(req, "custom.kaggle",
+                                 allowed_hosts=["www.kaggle.com"])
+        with urllib.request.build_opener(_SinRedirect()).open(
+                req, timeout=60) as resp:
+            return read_json_response(resp)
     args = ["get", ruta]
     if query:
         args.append(urllib.parse.urlencode(query))

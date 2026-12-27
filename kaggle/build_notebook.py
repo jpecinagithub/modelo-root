@@ -70,7 +70,8 @@ CODIGO_B64 = (
 DESTINO = "/kaggle/working/modelo-root-code"
 os.makedirs(DESTINO, exist_ok=True)
 zipfile.ZipFile(io.BytesIO(base64.b64decode(CODIGO_B64))).extractall(DESTINO)
-print("Código extraído en", DESTINO, sorted(os.listdir(DESTINO)))
+print("Código extraído en", DESTINO, sorted(os.listdir(DESTINO)), flush=True)
+print("Python", sys.version.split()[0], flush=True)
 # Dependencias pequeñas que la imagen de Kaggle suele traer ya.
 for paquete, modulo in [("tokenizers", "tokenizers"), ("pyarrow", "pyarrow"),
                         ("huggingface_hub", "huggingface_hub"),
@@ -82,17 +83,26 @@ for paquete, modulo in [("tokenizers", "tokenizers"), ("pyarrow", "pyarrow"),
         subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", paquete])
 import torch
 print("torch", torch.__version__, "| CUDA:", torch.cuda.is_available(),
-      "| GPUs:", torch.cuda.device_count())
+      "| GPUs:", torch.cuda.device_count(), flush=True)
 for i in range(torch.cuda.device_count()):
     p = torch.cuda.get_device_properties(i)
-    print(f"  GPU {{i}}: {{p.name}} {{p.total_memory/1e9:.1f}} GB cap {{p.major}}.{{p.minor}}")
+    print(f"  GPU {{i}}: {{p.name}} {{p.total_memory/1e9:.1f}} GB cap {{p.major}}.{{p.minor}}", flush=True)
 ''')
 
 
 CELDA_HUMO = '''# --- Humo: entrena el 146M con datos sintéticos y mide ritmo real ---
-import json, os, subprocess, sys, time
+# micro=4 (no 16): el 27-12-2026 el batch con micro=16 murió por CUDA OOM
+# en SDPA (13,98 GiB en uso en cada T4 de 14,56 GiB). accum=32 mantiene
+# los mismos 262.144 tokens/paso que se intentaron entonces.
+import json, os, subprocess, sys, time, traceback
 os.makedirs("/kaggle/working/humo", exist_ok=True)
 nproc = max(1, torch.cuda.device_count())
+print(f"[humo] GPUs detectadas: {nproc}", flush=True)
+for i in range(nproc):
+    p = torch.cuda.get_device_properties(i)
+    libre, total = torch.cuda.mem_get_info(i)
+    print(f"[humo] GPU {i}: {p.name} total {total/1e9:.1f} GB "
+          f"libre {libre/1e9:.1f} GB", flush=True)
 def lanzar(pasos, etiqueta):
     cmd = [sys.executable, "-m", "torch.distributed.run", "--standalone",
            f"--nproc_per_node={nproc}",
@@ -101,26 +111,42 @@ def lanzar(pasos, etiqueta):
            "--data-dir", "/kaggle/working/humo/datos",
            "--out-dir", "/kaggle/working/humo/salida",
            "--resume", "auto", "--max-steps", str(pasos),
-           "--micro-batch", "16", "--grad-accum", "8", "--synthetic"]
+           "--micro-batch", "4", "--grad-accum", "32", "--synthetic"]
     print(etiqueta, " ".join(cmd), flush=True)
     t0 = time.time()
-    r = subprocess.run(cmd)
-    print(etiqueta, "código", r.returncode, f"{time.time()-t0:.0f} s")
-    assert r.returncode == 0, "train.py falló: revisa la salida de arriba"
-lanzar(12, "[humo 1/2 entrenamiento]")
-lanzar(3, "[humo 2/2 reanudación]")  # debe continuar en el paso 12 -> 15
-metricas = [json.loads(l) for l in open("/kaggle/working/humo/salida/metrics.jsonl")]
-ultimas = metricas[-5:]
-resumen = {
-  "gpus": torch.cuda.device_count(),
-  "paso_final": metricas[-1]["paso"],
-  "tokens_s_mediana_ultimos": sorted(m["tokens_s"] for m in ultimas)[len(ultimas)//2],
-  "perdida_primera": metricas[0]["perdida_train"],
-  "perdida_ultima": metricas[-1]["perdida_train"],
-  "checkpoint_bytes": os.path.getsize("/kaggle/working/humo/salida/ckpt-last.pt"),
-}
-print("RESUMEN_HUMO_JSON")
-print(json.dumps(resumen, indent=2))
+    env = dict(os.environ,
+               PYTORCH_CUDA_ALLOC_CONF="expandable_segments:True",
+               PYTHONUNBUFFERED="1")
+    r = subprocess.run(cmd, env=env)
+    print(etiqueta, "código", r.returncode, f"{time.time()-t0:.0f} s",
+          flush=True)
+    if r.returncode != 0:
+        raise RuntimeError(
+            f"train.py falló con código {r.returncode}: el traceback "
+            "completo está en la salida de arriba de esta celda")
+try:
+    lanzar(12, "[humo 1/2 entrenamiento]")
+    lanzar(3, "[humo 2/2 reanudación]")  # debe continuar paso 12 -> 15
+    metricas = [json.loads(l) for l in
+                open("/kaggle/working/humo/salida/metrics.jsonl")]
+    ultimas = metricas[-5:]
+    resumen = {
+      "gpus": torch.cuda.device_count(),
+      "micro_batch": 4, "grad_accum": 32, "tokens_por_paso": 262144,
+      "paso_final": metricas[-1]["paso"],
+      "tokens_s_mediana_ultimos":
+          sorted(m["tokens_s"] for m in ultimas)[len(ultimas)//2],
+      "perdida_primera": metricas[0]["perdida_train"],
+      "perdida_ultima": metricas[-1]["perdida_train"],
+      "checkpoint_bytes":
+          os.path.getsize("/kaggle/working/humo/salida/ckpt-last.pt"),
+    }
+    print("RESUMEN_HUMO_JSON", flush=True)
+    print(json.dumps(resumen, indent=2), flush=True)
+except Exception:
+    print("=== ERROR EN EL HUMO: traceback completo ===", flush=True)
+    traceback.print_exc()
+    raise
 '''
 
 CELDA_DATOS = '''# --- Datos: tokenizador + bins uint16 desde Hugging Face (sesión CPU) ---

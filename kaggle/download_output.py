@@ -38,8 +38,15 @@ def main() -> int:
     for f in ficheros:
         print(f.get("fileName"))
     if cuerpo.get("log"):
+        # El log viene como lista JSON de registros {stream_name,time,data}.
+        texto = str(cuerpo["log"])
+        try:
+            registros = json.loads(texto)
+            texto = "".join(r.get("data", "") for r in registros)
+        except (ValueError, AttributeError):
+            pass
         print("--- log (cola) ---")
-        print(str(cuerpo["log"])[-2000:])
+        print(texto[-4000:])
     if args.download:
         elegido = next((f for f in ficheros
                         if f.get("fileName") == args.download), None)
