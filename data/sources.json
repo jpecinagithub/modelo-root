@@ -1,0 +1,118 @@
+{
+  "_nota": "Fuentes verificadas vía API pública de HF el 2026-12-27 (licencia y estructura de shards). Solo licencias claras. Descartadas: open-web-math/open-web-math (sin licencia declarada), nampdn-ai/tiny-codes (gated), codeparrot/codeparrot-clean y bigcode/the-stack-smol (sin licencia clara/gated), HuggingFaceTB/smollm-corpus python-edu (solo metadatos, sin campo text).",
+  "fuentes": [
+    {
+      "files": [
+        "sample/10BT/000_00000.parquet",
+        "sample/10BT/001_00000.parquet",
+        "sample/10BT/002_00000.parquet"
+      ],
+      "lang": "en",
+      "license": "odc-by",
+      "name": "en_fineweb_edu",
+      "nota": "Shards de 2,15 GB; sample-10BT = 10.000 M tokens en 14 shards (~714 M/shard). Se lee por row-groups y se para al llegar al objetivo.",
+      "repo": "HuggingFaceFW/fineweb-edu",
+      "target_tokens": 1200000000,
+      "text_field": "text"
+    },
+    {
+      "files": [
+        "data/stanford/train-00000-of-00013.parquet",
+        "data/stanford/train-00001-of-00013.parquet",
+        "data/stanford/train-00002-of-00013.parquet",
+        "data/stanford/train-00003-of-00013.parquet",
+        "data/stanford/train-00004-of-00013.parquet",
+        "data/stanford/train-00005-of-00013.parquet"
+      ],
+      "lang": "en",
+      "license": "apache-2.0",
+      "name": "en_cosmopedia",
+      "nota": "Texto sintético tipo libro de texto (Stanford). Shards de 254 MB.",
+      "repo": "HuggingFaceTB/cosmopedia",
+      "target_tokens": 300000000,
+      "text_field": "text"
+    },
+    {
+      "files": [
+        "20231101.en/train-00000-of-00041.parquet",
+        "20231101.en/train-00001-of-00041.parquet",
+        "20231101.en/train-00002-of-00041.parquet"
+      ],
+      "lang": "en",
+      "license": "cc-by-sa-3.0 + gfdl",
+      "name": "en_wikipedia",
+      "nota": "Shards de 330-420 MB.",
+      "repo": "wikimedia/wikipedia",
+      "target_tokens": 150000000,
+      "text_field": "text"
+    },
+    {
+      "files": [
+        "data/spa_Latn/train/000_00000.parquet",
+        "data/spa_Latn/train/000_00001.parquet"
+      ],
+      "lang": "es",
+      "license": "odc-by",
+      "name": "es_fineweb2",
+      "nota": "OJO: shards spa_Latn de 4,85 GB (146 en total). Imprescindible leer por row-groups y parar al objetivo; nunca descargar el shard entero si se puede evitar.",
+      "repo": "HuggingFaceFW/fineweb-2",
+      "target_tokens": 840000000,
+      "text_field": "text"
+    },
+    {
+      "files": [
+        "20231101.es/train-00000-of-00013.parquet",
+        "20231101.es/train-00001-of-00013.parquet",
+        "20231101.es/train-00002-of-00013.parquet",
+        "20231101.es/train-00003-of-00013.parquet"
+      ],
+      "lang": "es",
+      "license": "cc-by-sa-3.0 + gfdl",
+      "name": "es_wikipedia",
+      "nota": "13 shards ES en total; los 4 primeros suman ~1,6 GB.",
+      "repo": "wikimedia/wikipedia",
+      "target_tokens": 210000000,
+      "text_field": "text"
+    },
+    {
+      "files": [
+        "data/auto_math_text/train-00000-of-00018.parquet",
+        "data/auto_math_text/train-00001-of-00018.parquet",
+        "data/khanacademy/train-00000-of-00001.parquet"
+      ],
+      "lang": "mix",
+      "license": "apache-2.0",
+      "name": "mate_codigo",
+      "nota": "Mate (auto_math_text, shards 248 MB) + Khan Academy (49 MB). Código abierto con licencia clara y texto directo no apareció en la verificación: queda pendiente, no se mete código de licencia dudosa.",
+      "repo": "HuggingFaceTB/cosmopedia",
+      "target_tokens": 300000000,
+      "text_field": "text"
+    }
+  ],
+  "validacion": [
+    {
+      "files": [
+        "sample/10BT/013_00000.parquet"
+      ],
+      "lang": "en",
+      "license": "odc-by",
+      "name": "val_en",
+      "nota": "Último shard de sample-10BT, no usado en entrenamiento.",
+      "repo": "HuggingFaceFW/fineweb-edu",
+      "target_tokens": 2000000,
+      "text_field": "text"
+    },
+    {
+      "files": [
+        "data/spa_Latn/test/000_00000.parquet"
+      ],
+      "lang": "es",
+      "license": "odc-by",
+      "name": "val_es",
+      "nota": "Split test oficial de spa_Latn (59,7 MB), nunca entrenado.",
+      "repo": "HuggingFaceFW/fineweb-2",
+      "target_tokens": 2000000,
+      "text_field": "text"
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+# Modelo ROOT — aula web en el Oracle.
+# Escucha solo en localhost; nginx (Caddy/nginx del host) publica /root/.
+# El modelo llama.cpp, cuando exista, se conecta por ROOT_LLAMA_URL
+# (servicio aparte, con su propio límite de RAM; ver README.md).
+services:
+  aula:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    image: modelo-root-aula:latest
+    container_name: modelo-root-aula
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${ROOT_HOST_PORT:-3970}:3970"
+    environment:
+      ROOT_DATA_DIR: /data
+      # Descomentar cuando llama.cpp esté sirviendo el modelo en el host:
+      # ROOT_LLAMA_URL: "http://host.docker.internal:3971/completion"
+      ROOT_RATE_PER_HOUR: "${ROOT_RATE_PER_HOUR:-30}"
+      ROOT_RATE_PER_DAY: "${ROOT_RATE_PER_DAY:-120}"
+      ROOT_MAX_TOKENS: "${ROOT_MAX_TOKENS:-300}"
+      # ROOT_API_KEY: solo si se quiere exigir clave; ponerla en un .env
+      # del servidor (nunca en el repo). Sin clave, la generación pública
+      # queda protegida por cola de 1 + límites por IP.
+    volumes:
+      # Estado real del proceso: status.json, metrics.jsonl,
+      # checkpoints.json, tokenizer.json (solo lectura para el aula).
+      - ${ROOT_DATA_HOST_DIR:-/opt/modelo-root/data}:/data:ro
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    # El aula es ligera; el presupuesto gordo (2-3 GB) es para llama.cpp.
+    mem_limit: 256m
+    cpus: 0.5
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true

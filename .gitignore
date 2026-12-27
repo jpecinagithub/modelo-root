@@ -1,0 +1,19 @@
+# Datos y checkpoints (nunca al repo)
+*.bin
+*.parquet
+*.pt
+*.pth
+*.safetensors
+*.gguf
+checkpoints/
+data/raw/
+data/tokenized/
+__pycache__/
+*.pyc
+.venv/
+.env
+kaggle.json
+metrics.jsonl
+*.log
+.DS_Store
+*.zip

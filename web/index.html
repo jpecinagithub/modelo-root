@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Modelo ROOT — Aula interactiva</title>
+<meta name="description" content="Aula interactiva del Modelo ROOT: un modelo de lenguaje bilingüe español-inglés de ~146 millones de parámetros entrenado desde cero. Lecciones, cabina de entrenamiento, probador de tokenizador y laboratorios.">
+<meta name="theme-color" content="#0a1120">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Modelo ROOT — Aula interactiva">
+<meta property="og:description" content="Un modelo de lenguaje bilingüe ES/EN de ~146 M de parámetros, entrenado desde cero y explicado paso a paso: datos, tokenizador, arquitectura, entrenamiento y despliegue.">
+<meta property="og:image" content="icons/icon-512.png">
+<meta name="twitter:card" content="summary">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="#cabina">
+    <img src="icons/icon-192.png" alt="" width="34" height="34">
+    <span>Modelo <strong>ROOT</strong></span>
+  </a>
+  <nav class="nav" id="main-nav" aria-label="Secciones"></nav>
+  <div class="lang-switch" role="group" aria-label="Idioma / Language">
+    <button id="lang-es" type="button">ES</button>
+    <span aria-hidden="true">|</span>
+    <button id="lang-en" type="button">EN</button>
+  </div>
+</header>
+
+<main>
+  <section class="hero" id="inicio">
+    <h1 id="hero-title">Modelo ROOT</h1>
+    <p class="hero-sub" id="hero-sub">Un modelo de lenguaje bilingüe español-inglés de unos 146 millones de parámetros, entrenado desde cero — y un aula para entender, paso a paso, cómo se elabora.</p>
+    <div class="hero-badges" id="hero-badges"></div>
+    <p class="hero-note" id="hero-note"></p>
+  </section>
+
+  <section id="cabina" class="section">
+    <h2 data-i18n="nav_cockpit">Cabina</h2>
+    <p class="section-intro" data-i18n="cockpit_intro"></p>
+    <div class="status-banner" id="status-banner" role="status"></div>
+    <div class="cards" id="status-cards"></div>
+    <h3 data-i18n="phases_title">Fases del proyecto</h3>
+    <ol class="phases" id="phases"></ol>
+    <h3 data-i18n="loss_title">Curva de pérdida (validación ES / EN)</h3>
+    <div class="panel">
+      <canvas id="loss-chart" width="920" height="340" aria-label="Curva de pérdida"></canvas>
+      <p class="hint" id="loss-hint"></p>
+    </div>
+    <h3 data-i18n="progress_title">Tu progreso formativo</h3>
+    <div class="panel" id="progress-panel"></div>
+  </section>
+
+  <section id="lecciones" class="section">
+    <h2 data-i18n="nav_lessons">Lecciones guiadas</h2>
+    <p class="section-intro" data-i18n="lessons_intro"></p>
+    <div class="lesson-index" id="lesson-index"></div>
+    <article class="lesson panel" id="lesson-view"></article>
+  </section>
+
+  <section id="tokenizador" class="section">
+    <h2 data-i18n="nav_tokenizer">Probador de tokenizador</h2>
+    <p class="section-intro" data-i18n="tokenizer_intro"></p>
+    <div class="panel" id="tokenizer-panel"></div>
+  </section>
+
+  <section id="arquitectura" class="section">
+    <h2 data-i18n="nav_architecture">Explorador de arquitectura</h2>
+    <p class="section-intro" data-i18n="architecture_intro"></p>
+    <div class="panel" id="architecture-panel"></div>
+  </section>
+
+  <section id="laboratorio" class="section">
+    <h2 data-i18n="nav_lab">Laboratorio</h2>
+    <p class="section-intro" data-i18n="lab_intro"></p>
+
+    <h3 data-i18n="generate_title">Generación</h3>
+    <div class="panel" id="generate-panel"></div>
+
+    <h3 data-i18n="checkpoint_lab_title">Generación por checkpoint</h3>
+    <div class="panel" id="checkpoint-lab-panel"></div>
+
+    <h3 data-i18n="attention_title">Visor de atención</h3>
+    <div class="panel" id="attention-panel"></div>
+
+    <h3 data-i18n="embeddings_title">Vecinos en el espacio de embeddings</h3>
+    <div class="panel" id="embeddings-panel"></div>
+  </section>
+
+  <section id="simulaciones" class="section">
+    <h2 data-i18n="nav_simulations">Laboratorio de simulaciones</h2>
+    <p class="section-intro" data-i18n="simulations_intro"></p>
+
+    <h3 data-i18n="perceptron_title">El perceptrón: una sola neurona</h3>
+    <div class="panel" id="perceptron-panel"></div>
+
+    <h3 data-i18n="gradient_title">Descenso de gradiente: bajar la colina</h3>
+    <div class="panel" id="gradient-panel"></div>
+  </section>
+
+  <section id="diario" class="section">
+    <h2 data-i18n="nav_diary">Diario de elaboración</h2>
+    <p class="section-intro" data-i18n="diary_intro"></p>
+    <div class="timeline" id="diary-timeline"></div>
+  </section>
+</main>
+
+<footer class="footer">
+  <p id="footer-text">Modelo ROOT · Aula interactiva · jpecina</p>
+</footer>
+
+<div class="modal-backdrop" id="modal-backdrop" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <button class="modal-close" id="modal-close" type="button" aria-label="Cerrar">×</button>
+    <h3 id="modal-title"></h3>
+    <div id="modal-body"></div>
+  </div>
+</div>
+
+<script src="lessons.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

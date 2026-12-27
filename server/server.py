@@ -1,0 +1,371 @@
+#!/usr/bin/env python3
+"""Modelo ROOT — aula web server.
+
+Pure Python standard library (http.server). No third-party dependencies,
+so it deploys on the Oracle ARM host with a plain python:3.12-slim image.
+
+Serves the static classroom in ../web and a small JSON API:
+
+  GET  /api/health
+  GET  /api/status        real state read from files in ROOT_DATA_DIR
+  GET  /api/metrics       metrics.jsonl series (loss ES/EN, tokens, ...)
+  GET  /api/checkpoints   checkpoints.json diary (with samples)
+  GET  /api/tokenizer     tokenizer.json from ROOT_DATA_DIR (404 if absent)
+  POST /api/generate      proxies to a local llama.cpp server (queue of 1,
+                          per-IP rate limits); 503 while no model is deployed
+  POST /api/attention     prepared interface; 501 until first checkpoint
+  GET  /api/embeddings/neighbors?word=   prepared interface; 501 for now
+
+Environment:
+  ROOT_HOST            bind host            (default 127.0.0.1)
+  ROOT_PORT            bind port            (default 3970)
+  ROOT_WEB_DIR         static web directory (default ../web next to server/)
+  ROOT_DATA_DIR        data directory with status.json / metrics.jsonl /
+                       checkpoints.json / tokenizer.json (default ./data)
+  ROOT_LLAMA_URL       llama.cpp completion URL, e.g.
+                       http://127.0.0.1:3971/completion (unset = no model)
+  ROOT_API_KEY         optional; if set, POST /api/generate requires the
+                       X-API-Key header. Never hard-code it.
+  ROOT_RATE_PER_HOUR   generations per IP per hour   (default 30)
+  ROOT_RATE_PER_DAY    generations per IP per day    (default 120)
+  ROOT_MAX_TOKENS      max tokens per generation     (default 300)
+  ROOT_LLAMA_TIMEOUT   seconds to wait for llama.cpp  (default 180)
+"""
+
+import json
+import mimetypes
+import os
+import threading
+import time
+import urllib.error
+import urllib.request
+from collections import defaultdict, deque
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import parse_qs, unquote, urlparse
+
+HERE = Path(__file__).resolve().parent
+
+HOST = os.environ.get("ROOT_HOST", "127.0.0.1")
+PORT = int(os.environ.get("ROOT_PORT", "3970"))
+WEB_DIR = Path(os.environ.get("ROOT_WEB_DIR", HERE.parent / "web")).resolve()
+DATA_DIR = Path(os.environ.get("ROOT_DATA_DIR", HERE / "data")).resolve()
+LLAMA_URL = os.environ.get("ROOT_LLAMA_URL", "").strip()
+API_KEY = os.environ.get("ROOT_API_KEY", "").strip()
+RATE_PER_HOUR = int(os.environ.get("ROOT_RATE_PER_HOUR", "30"))
+RATE_PER_DAY = int(os.environ.get("ROOT_RATE_PER_DAY", "120"))
+MAX_TOKENS = int(os.environ.get("ROOT_MAX_TOKENS", "300"))
+LLAMA_TIMEOUT = float(os.environ.get("ROOT_LLAMA_TIMEOUT", "180"))
+
+# One generation at a time: the Oracle box is shared with other services.
+GENERATE_LOCK = threading.Lock()
+# Per-IP generation timestamps for rate limiting.
+RATE_LOG = defaultdict(deque)
+RATE_LOCK = threading.Lock()
+
+MODEL_CARD = {
+    "name": "Modelo ROOT",
+    "params_exact": 144_988_032,
+    "vocab": 32768,
+    "dim": 896,
+    "layers": 12,
+    "heads_q": 14,
+    "heads_kv": 7,
+    "context": 1024,
+    "mlp": 2688,
+    "architecture": "Llama-compatible decoder (GQA, SwiGLU, tied embeddings)",
+    "languages": ["es", "en"],
+}
+
+
+def read_json_file(name):
+    path = DATA_DIR / name
+    if not path.is_file():
+        return None
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def read_metrics():
+    """Return list of metric dicts from metrics.jsonl (empty if absent)."""
+    path = DATA_DIR / "metrics.jsonl"
+    if not path.is_file():
+        return []
+    rows = []
+    try:
+        for line in path.read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                rows.append(json.loads(line))
+            except ValueError:
+                continue
+    except OSError:
+        return []
+    return rows
+
+
+def build_status():
+    """Honest status: only what the files on disk actually say."""
+    declared = read_json_file("status.json") or {}
+    metrics = read_metrics()
+    checkpoints = read_json_file("checkpoints.json")
+    if isinstance(checkpoints, dict):
+        checkpoints = checkpoints.get("checkpoints", [])
+    if not isinstance(checkpoints, list):
+        checkpoints = []
+
+    last_metric = metrics[-1] if metrics else {}
+    last_checkpoint = checkpoints[-1] if checkpoints else None
+
+    training = declared.get("training")
+    if training not in ("pending", "running", "finished"):
+        if metrics:
+            training = "running"
+        else:
+            training = "pending"
+
+    status = {
+        "model": MODEL_CARD,
+        "phase": declared.get("phase", "preparation"),
+        "training": training,
+        "model_available": bool(LLAMA_URL),
+        "tokenizer_available": (DATA_DIR / "tokenizer.json").is_file(),
+        "tokens_seen": declared.get(
+            "tokens_seen", last_metric.get("tokens_seen")
+        ),
+        "loss_es": last_metric.get("loss_es"),
+        "loss_en": last_metric.get("loss_en"),
+        "step": last_metric.get("step"),
+        "last_checkpoint": last_checkpoint,
+        "checkpoints_count": len(checkpoints),
+        "metrics_points": len(metrics),
+        "diary": declared.get("diary", []),
+        "updated_at": declared.get("updated_at"),
+        "message": declared.get("message"),
+    }
+    return status
+
+
+def rate_limit_ok(ip):
+    now = time.time()
+    with RATE_LOCK:
+        log = RATE_LOG[ip]
+        while log and log[0] < now - 86400:
+            log.popleft()
+        last_hour = sum(1 for t in log if t >= now - 3600)
+        if last_hour >= RATE_PER_HOUR or len(log) >= RATE_PER_DAY:
+            return False
+        log.append(now)
+        return True
+
+
+class Handler(BaseHTTPRequestHandler):
+    server_version = "ModeloROOT/1.0"
+
+    # -- helpers ---------------------------------------------------------
+    def log_message(self, fmt, *args):  # keep logs short
+        print("%s %s" % (self.address_string(), fmt % args), flush=True)
+
+    def send_json(self, code, payload):
+        body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def read_body_json(self):
+        length = int(self.headers.get("Content-Length") or 0)
+        if length <= 0 or length > 64_000:
+            return None
+        try:
+            return json.loads(self.rfile.read(length).decode("utf-8"))
+        except (ValueError, UnicodeDecodeError):
+            return None
+
+    def client_ip(self):
+        # Behind the local nginx proxy the real visitor is in X-Forwarded-For.
+        forwarded = self.headers.get("X-Forwarded-For", "")
+        if forwarded:
+            return forwarded.split(",")[0].strip()
+        return self.client_address[0]
+
+    # -- routing ---------------------------------------------------------
+    def do_GET(self):
+        parsed = urlparse(self.path)
+        path = unquote(parsed.path)
+        if path == "/api/health":
+            return self.send_json(200, {"ok": True, "service": "modelo-root"})
+        if path == "/api/status":
+            return self.send_json(200, build_status())
+        if path == "/api/metrics":
+            return self.send_json(200, {"metrics": read_metrics()})
+        if path == "/api/checkpoints":
+            data = read_json_file("checkpoints.json")
+            if isinstance(data, dict):
+                data = data.get("checkpoints", [])
+            if not isinstance(data, list):
+                data = []
+            return self.send_json(200, {"checkpoints": data})
+        if path == "/api/tokenizer":
+            return self.serve_tokenizer()
+        if path == "/api/embeddings/neighbors":
+            return self.send_json(501, {
+                "error": "not_available_yet",
+                "message_es": "El explorador de embeddings se activará con el primer checkpoint del modelo.",
+                "message_en": "The embeddings explorer will be enabled with the first model checkpoint.",
+            })
+        if path.startswith("/api/"):
+            return self.send_json(404, {"error": "not_found"})
+        return self.serve_static(path)
+
+    def do_POST(self):
+        path = unquote(urlparse(self.path).path)
+        if path == "/api/generate":
+            return self.handle_generate()
+        if path == "/api/attention":
+            return self.send_json(501, {
+                "error": "not_available_yet",
+                "message_es": "El visor de atención se activará con el primer checkpoint del modelo.",
+                "message_en": "The attention viewer will be enabled with the first model checkpoint.",
+            })
+        return self.send_json(404, {"error": "not_found"})
+
+    # -- endpoints -------------------------------------------------------
+    def serve_tokenizer(self):
+        path = DATA_DIR / "tokenizer.json"
+        if not path.is_file():
+            return self.send_json(404, {
+                "error": "tokenizer_not_available",
+                "message_es": "El tokenizador aún no está publicado; se entrenará con el corpus bilingüe.",
+                "message_en": "The tokenizer is not published yet; it will be trained on the bilingual corpus.",
+            })
+        body = path.read_bytes()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "public, max-age=3600")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def handle_generate(self):
+        if API_KEY and self.headers.get("X-API-Key", "") != API_KEY:
+            return self.send_json(401, {"error": "invalid_api_key"})
+        payload = self.read_body_json()
+        if not isinstance(payload, dict):
+            return self.send_json(400, {"error": "invalid_json"})
+        prompt = str(payload.get("prompt", "")).strip()
+        if not prompt:
+            return self.send_json(400, {"error": "empty_prompt"})
+        if len(prompt) > 4000:
+            return self.send_json(400, {"error": "prompt_too_long"})
+        try:
+            max_tokens = int(payload.get("max_tokens", 160))
+            temperature = float(payload.get("temperature", 0.8))
+        except (TypeError, ValueError):
+            return self.send_json(400, {"error": "invalid_parameters"})
+        max_tokens = max(1, min(max_tokens, MAX_TOKENS))
+        temperature = max(0.0, min(temperature, 2.0))
+
+        if not LLAMA_URL:
+            return self.send_json(503, {
+                "error": "model_not_deployed",
+                "message_es": "El modelo aún no está desplegado: el entrenamiento está pendiente.",
+                "message_en": "The model is not deployed yet: training is still pending.",
+            })
+        if not rate_limit_ok(self.client_ip()):
+            return self.send_json(429, {
+                "error": "rate_limited",
+                "message_es": "Límite de generaciones alcanzado. Inténtalo más tarde.",
+                "message_en": "Generation limit reached. Please try again later.",
+            })
+        if not GENERATE_LOCK.acquire(blocking=False):
+            return self.send_json(429, {
+                "error": "busy",
+                "message_es": "El modelo está generando para otra persona (cola de 1). Espera unos segundos.",
+                "message_en": "The model is generating for someone else (queue of 1). Wait a few seconds.",
+            })
+        try:
+            request_body = json.dumps({
+                "prompt": prompt,
+                "n_predict": max_tokens,
+                "temperature": temperature,
+                "cache_prompt": True,
+            }).encode("utf-8")
+            request = urllib.request.Request(
+                LLAMA_URL,
+                data=request_body,
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            started = time.time()
+            with urllib.request.urlopen(request, timeout=LLAMA_TIMEOUT) as resp:
+                result = json.loads(resp.read().decode("utf-8"))
+            elapsed = time.time() - started
+            text = result.get("content", "")
+            tokens = result.get("tokens_predicted")
+            return self.send_json(200, {
+                "text": text,
+                "tokens_predicted": tokens,
+                "elapsed_s": round(elapsed, 2),
+                "tokens_per_second": (
+                    round(tokens / elapsed, 1) if tokens and elapsed > 0 else None
+                ),
+            })
+        except (urllib.error.URLError, OSError, ValueError) as exc:
+            return self.send_json(502, {
+                "error": "model_unreachable",
+                "detail": str(exc),
+            })
+        finally:
+            GENERATE_LOCK.release()
+
+    def serve_static(self, path):
+        if path in ("/", ""):
+            path = "/index.html"
+        candidate = (WEB_DIR / path.lstrip("/")).resolve()
+        if WEB_DIR not in candidate.parents and candidate != WEB_DIR:
+            return self.send_json(403, {"error": "forbidden"})
+        if not candidate.is_file():
+            # SPA fallback for extensionless paths; honest 404 for files.
+            if "." not in Path(path).name:
+                candidate = WEB_DIR / "index.html"
+            else:
+                return self.send_json(404, {"error": "not_found"})
+        body = candidate.read_bytes()
+        content_type = (
+            mimetypes.guess_type(candidate.name)[0] or "application/octet-stream"
+        )
+        if candidate.suffix in (".html", ".js", ".css", ".json", ".webmanifest"):
+            content_type += "; charset=utf-8"
+        self.send_response(200)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(body)))
+        if candidate.name in ("sw.js", "index.html"):
+            self.send_header("Cache-Control", "no-cache")
+        else:
+            self.send_header("Cache-Control", "public, max-age=3600")
+        self.end_headers()
+        self.wfile.write(body)
+
+
+def main():
+    server = ThreadingHTTPServer((HOST, PORT), Handler)
+    print(
+        f"Modelo ROOT aula en http://{HOST}:{PORT}  web={WEB_DIR}  data={DATA_DIR}"
+        f"  model={'llama.cpp' if LLAMA_URL else 'not deployed'}",
+        flush=True,
+    )
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+
+
+if __name__ == "__main__":
+    main()
