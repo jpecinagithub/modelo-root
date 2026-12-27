@@ -23,22 +23,34 @@ enero con el PC cerrado: todo en lote vía API, sin él.
 
 ## Fase actual
 
-- **Fase: datos CPU en ejecución.**
-- `jonpecia/modelo-root-datos` v1 lanzado el 2026-12-27 ~20:04 CET con
-  `python3 kaggle/push_kernel.py datos --execute` (un solo push, privado,
-  CPU, internet sí). Estado verificado por API al lanzar: `running`
-  (sin cola).
-- Siguiente paso al completar: verificar manifiesto en el log
-  (`download_output.py modelo-root-datos`) y lanzar la sesión GPU 1:
-  `python3 kaggle/push_kernel.py entrenamiento --execute
-  --kernel-source jonpecia/modelo-root-datos`
+- **Fase: GPU 1 lanzada, en cola (2026-12-27 21:46 CET).**
+- Datos CPU `jonpecia/modelo-root-datos` v1: lanzado 20:04 CET, `complete`
+  a las 21:45 CET (1 h 41 min), sin errores. Manifiesto verificado por API:
+  2.866.196.009 tokens únicos de entrenamiento (EN 1.650.729.108 =
+  FineWeb-Edu 1.200.081.659 + Cosmopedia 300.142.896 + Wikipedia
+  150.504.553; ES 1.050.997.453 = FineWeb-2 840.224.538 + Wikipedia
+  210.772.915; mate 164.469.448) + validación val_en 2.154.917 /
+  val_es 2.250.087. Bins ~5,73 GB. Tokenizador definitivo BPE verificado:
+  vocab 32.768, 32.507 merges.
+- Matiz mate: la fuente dio 164 M de los 300 M previstos (solo se
+  configuraron 2 shards auto_math_text + Khan Academy y se agotaron). El
+  mezclador pondera 55/35/10 y rebobina mate (~1,82 épocas) para llegar a
+  3.000 M entrenados; el resto va ~1 época. Decisión: no repetir la sesión
+  de datos por esto; queda registrado aquí y en el diario.
+- GPU 1 `jonpecia/modelo-root-entrenamiento` v1 lanzada 2026-12-27
+  21:46 CET (un solo push, tras confirmar por API que no existía ninguna
+  sesión de entrenamiento creada por el cron): estado `queued` verificado,
+  sin mensaje de fallo. En cola no consume cuota: no cancelar ni relanzar.
+- Siguiente paso al completar GPU 1: publicar métricas en el aula,
+  respaldar `ckpt-last.pt` fuera de Kaggle y lanzar GPU 2 con
+  `--expect-resume` + datos + propio notebook (ver docs/cadena-lote.md).
 
 ## Registro de sesiones
 
 | Sesión | Slug | Lanzada | Estado | Notas |
 |---|---|---|---|---|
-| Datos CPU | jonpecia/modelo-root-datos | 2026-12-27 20:04 CET | running al lanzar | v1, sin cola |
-| GPU 1 (9,5 h) | jonpecia/modelo-root-entrenamiento | — | pendiente | desde cero, solo datos |
+| Datos CPU | jonpecia/modelo-root-datos | 2026-12-27 20:04 CET | complete 21:45 CET | v1, sin cola; 2.866 M tokens únicos verificados |
+| GPU 1 (9,5 h) | jonpecia/modelo-root-entrenamiento | 2026-12-27 21:46 CET | queued al lanzar | v1, desde cero, solo datos adjuntos |
 | GPU 2 (9,5 h) | jonpecia/modelo-root-entrenamiento | — | pendiente | `--expect-resume` + datos + propio notebook |
 | GPU 3 (9,5–11 h) | jonpecia/modelo-root-entrenamiento | — | pendiente | `--expect-resume`; cierra 3.000 M o 4ª corta |
 
