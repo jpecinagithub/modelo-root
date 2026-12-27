@@ -8,6 +8,9 @@ RUN useradd --system --no-create-home --uid 10001 root-aula
 WORKDIR /app
 COPY server/server.py /app/server/server.py
 COPY web/ /app/web/
+# Los ficheros llegan con permisos restrictivos del workspace (600):
+# sin esto el usuario sin privilegios no puede leerlos (verificado en Oracle).
+RUN chmod -R a+rX /app
 
 ENV ROOT_HOST=0.0.0.0 \
     ROOT_PORT=3970 \

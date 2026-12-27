@@ -44,9 +44,10 @@ Solo fuentes con licencia clara, verificadas el 2026-12-27
   Stanford (Apache-2.0) 300 M, Wikipedia EN (CC BY-SA+GFDL) 150 M.
 - ES: FineWeb-2 `spa_Latn` (ODC-By) 840 M, Wikipedia ES 210 M.
 - Mate: Cosmopedia `auto_math_text` (Apache-2.0) 300 M.
-- Código: **sin fuente de licencia clara con texto directo** (verificado);
-  no se mete código dudoso. Pendiente: CodeParrot-clean filtrado a
-  MIT/Apache/BSD en cuota pequeña o sustituir por más mate.
+- Código: **cero**. Decisión del 2026-12-27 (Jon delegó y se decidió):
+  el 10 % íntegro a matemáticas, sin código, porque no apareció fuente
+  de código con licencia clara y texto directo (verificado) y no se
+  mete código dudoso en el modelo.
 
 Ruta elegida: descarga directa desde Hugging Face **dentro de Kaggle en
 sesión CPU** (no quema cuota GPU), leyendo Parquets por row-groups y
@@ -150,8 +151,10 @@ cuando exista el modelo. Detalle en `docs/despliegue-oracle.md`.
   exactos, tokenizador ida-y-vuelta ES/EN, entrenar 6 pasos → reanudar →
   10 (pérdida 6,23 → 5,08, val ES registrada), exportación HF con 38
   tensores idénticos.
-- `server/test_server.py`: **12/12 OK** — estado honesto, 404/503/501,
-  generación contra stub con cola y límites, API key, anti-traversal.
+- `server/test_server.py`: **20/20 OK** — estado honesto, 404/503/501,
+  generación contra stub con cola y límites, API key, anti-traversal y
+  chat (503 honesto sin modelo, streaming SSE con stub, métricas,
+  recorte de contexto a 1.024, formatos base/instrucciones).
 - Servidor arrancado y comprobado con curl: `/` 200, health 200, status
   `training:"pending"` con `tokenizer_available:true`, `/api/tokenizer`
   200 (2.336.601 bytes), generate 503 honesto. JS válido con
@@ -160,16 +163,24 @@ cuando exista el modelo. Detalle en `docs/despliegue-oracle.md`.
 - Kaggle API verificada en lectura: `GET /kernels/list?group=profile`
   → 200, usuario `jonpecia`. Ningún kernel lanzado todavía.
 
-## Decisiones pendientes de Jon
+## Estado tras los OK de Jon (2026-12-27)
 
-1. OK para desplegar el aula en Oracle en `/root/` (una operación SSH).
-2. OK para lanzar la medición de humo en Kaggle por API (~0,5 h de cuota).
-3. Repo remoto en GitHub: no creado; el local está listo con commits.
-   ¿Público o privado cuando se cree?
-4. Código en la mezcla: sin fuente limpia hoy; ¿cuota pequeña filtrada
-   MIT/Apache/BSD o más mate en su lugar?
-5. Ajuste por instrucciones el día 3 solo si sobra cuota, o fase
-   siguiente con el base ya vivo.
+- **Aula viva en Oracle**: https://jpecina.duckdns.org/root/ (contenedor
+  `modelo-root-aula` en 127.0.0.1:3970 tras nginx, verificado desde
+  fuera: `/root/` 200, health/status con `training:"pending"` y
+  `tokenizer_available:true`, tokenizador 200, chat 503 honesto).
+  Incluye la pestaña **Chat** pedida por Jon: hoy muestra «ROOT aún no
+  ha nacido: el chat se activa con el primer checkpoint»; con modelo
+  responderá en streaming con métricas reales.
+- **GitHub público**: https://github.com/jpecinagithub/modelo-root
+- **Mezcla decidida** (Jon delegó): 55/35/10 EN/ES/matemáticas, cero
+  código por falta de fuente con licencia clara.
+- **Medición de humo en Kaggle: pendiente de confirmación expresa de
+  Jon** tras aviso de seguridad: el notebook lleva el código del
+  proyecto embebido en base64 y se extrae/ejecuta en Kaggle; no se ha
+  lanzado ningún kernel ni consumido cuota.
+- Pendiente según cuota tras el humo: ajuste por instrucciones el día 3
+  o fase siguiente con el base ya vivo.
 
 ## Estructura
 

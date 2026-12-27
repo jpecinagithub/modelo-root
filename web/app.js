@@ -148,6 +148,7 @@ const t = (obj) => (typeof obj === "string" ? obj : obj[lang] || obj.es || "");
 
 const STR = {
   nav_cockpit: { es: "Cabina", en: "Cockpit" },
+  nav_chat: { es: "Chat", en: "Chat" },
   nav_lessons: { es: "Lecciones", en: "Lessons" },
   nav_tokenizer: { es: "Tokenizador", en: "Tokenizer" },
   nav_architecture: { es: "Arquitectura", en: "Architecture" },
@@ -177,6 +178,10 @@ const STR = {
   phases_title: { es: "Fases del proyecto", en: "Project phases" },
   loss_title: { es: "Curva de pérdida (validación ES / EN)", en: "Loss curve (ES / EN validation)" },
   progress_title: { es: "Tu progreso formativo", en: "Your learning progress" },
+  chat_intro: {
+    es: "Habla con el modelo y mira cómo responde, token a token. El historial se guarda solo en este navegador, sin cuentas. La cabecera dice qué checkpoint responde y si ya obedece instrucciones o todavía solo continúa texto.",
+    en: "Talk to the model and watch how it answers, token by token. History is stored only in this browser, no accounts. The header says which checkpoint is answering and whether it already follows instructions or still only continues text."
+  },
   lessons_intro: {
     es: "Bloques cortos autocontenidos: apertura, ideas en lenguaje llano, números reales, una predicción antes de ver la respuesta y un resumen de cierre. Pausa entre lecciones: continúa cuando quieras.",
     en: "Short self-contained blocks: opening, ideas in plain language, real numbers, a prediction before seeing the answer, and a closing summary. Pause between lessons: continue whenever you like."
@@ -302,7 +307,8 @@ async function api(path, options) {
 /* ---------- cabina ---------- */
 function renderNav() {
   const items = [
-    ["cabina", STR.nav_cockpit], ["lecciones", STR.nav_lessons],
+    ["cabina", STR.nav_cockpit], ["chat", STR.nav_chat],
+    ["lecciones", STR.nav_lessons],
     ["tokenizador", STR.nav_tokenizer], ["arquitectura", STR.nav_architecture],
     ["laboratorio", STR.nav_lab], ["simulaciones", STR.nav_simulations],
     ["diario", STR.nav_diary],
@@ -482,6 +488,369 @@ function renderProgress() {
     <div class="progress-grid">
       ${lessons.map((l) => `<div class="row"><span>${esc(t(l.title))}</span><span class="${progress[l.id] ? "check" : "pending"}">${progress[l.id] ? "✓" : "·"}</span></div>`).join("")}
     </div>`;
+}
+
+/* ---------- chat con ROOT ---------- */
+/* Historial y ajustes solo en este navegador (localStorage, sin cuentas).
+   Sin modelo desplegado el panel dice la verdad y el formulario queda
+   desactivado: nunca se simula una respuesta como si fuera el modelo. */
+let chatMessages = loadJSON("root-chat-history", []);
+if (!Array.isArray(chatMessages)) chatMessages = [];
+chatMessages = chatMessages.filter((m) => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string");
+let chatSettings = loadJSON("root-chat-settings", {});
+if (!chatSettings || typeof chatSettings !== "object") chatSettings = {};
+chatSettings = {
+  temperature: typeof chatSettings.temperature === "number" ? chatSettings.temperature : 0.8,
+  maxTokens: typeof chatSettings.maxTokens === "number" ? chatSettings.maxTokens : 200,
+  lang: chatSettings.lang === "es" || chatSettings.lang === "en" ? chatSettings.lang : null,
+};
+let chatBusy = false;
+let chatDraft = "";
+let chatStreamText = "";
+let chatError = null;
+
+const chatLang = () => chatSettings.lang || lang;
+const saveChat = () => {
+  saveJSON("root-chat-history", chatMessages);
+  saveJSON("root-chat-settings", chatSettings);
+};
+
+function chatHeaderHtml() {
+  const s = state.status || {};
+  const info = s.chat || { available: !!s.model_available, instruction_tuned: false, checkpoint: null };
+  if (!info.available) {
+    return `<div class="honest">
+      <p><strong>${lang === "es"
+        ? "ROOT aún no ha nacido: el chat se activa con el primer checkpoint."
+        : "ROOT has not been born yet: chat switches on with the first checkpoint."}</strong></p>
+      <p>${lang === "es"
+        ? "El entrenamiento está pendiente y todavía no hay ningún modelo servido al que preguntar. En cuanto el primer checkpoint se despliegue en el Oracle, esta misma ventana empezará a responder de verdad, token a token, y la cabecera dirá qué checkpoint es, en qué paso va y con qué pérdida. Mientras tanto no hay respuestas de ejemplo disfrazadas de modelo."
+        : "Training is pending and there is no served model to ask yet. As soon as the first checkpoint is deployed on the Oracle, this very window will start answering for real, token by token, and the header will say which checkpoint it is, at which step and with what loss. Meanwhile there are no example answers disguised as the model."}</p>
+    </div>`;
+  }
+  const ck = info.checkpoint || {};
+  const version = ck.id || ck.name || (lang === "es" ? "modelo desplegado (sin datos de checkpoint publicados)" : "deployed model (no checkpoint data published)");
+  const bits = [`<strong>${esc(version)}</strong>`];
+  if (ck.step != null) bits.push((lang === "es" ? "paso " : "step ") + fmt(ck.step));
+  if (ck.tokens_seen != null) bits.push(fmt(ck.tokens_seen) + (lang === "es" ? " tokens vistos" : " tokens seen"));
+  if (ck.loss_es != null) bits.push((lang === "es" ? "pérdida ES " : "ES loss ") + Number(ck.loss_es).toFixed(3));
+  if (ck.loss_en != null) bits.push((lang === "es" ? "pérdida EN " : "EN loss ") + Number(ck.loss_en).toFixed(3));
+  if (ck.loss != null && ck.loss_es == null && ck.loss_en == null) {
+    bits.push((lang === "es" ? "pérdida " : "loss ") + Number(ck.loss).toFixed(3));
+  }
+  const mode = info.instruction_tuned
+    ? `<span class="badge"><b>${lang === "es" ? "con ajuste por instrucciones" : "instruction-tuned"}</b></span>
+       <span class="muted">${lang === "es"
+         ? "Ya pasó por la fase de instrucciones: debería obedecer peticiones sencillas en ES/EN, dentro de lo que cabe en ~145 M de parámetros."
+         : "It has been through the instruction phase: it should follow simple ES/EN requests, within what ~145M parameters can do."}</span>`
+    : `<span class="badge"><b>${lang === "es" ? "modelo base" : "base model"}</b></span>
+       <span class="muted">${lang === "es"
+         ? "Ojo: es un modelo base, solo continúa texto. Puede no obedecer, cambiar de tema o inventarse la siguiente pregunta; eso también es ver cómo responde un modelo al nacer."
+         : "Careful: this is a base model, it only continues text. It may not obey, may drift off topic or invent the next question; that too is seeing how a model answers when it is born."}</span>`;
+  return `<div class="chat-head">
+    <div class="chat-version">${bits.join(" · ")}</div>
+    <div class="chat-mode">${mode}</div>
+  </div>`;
+}
+
+function chatBubbleHtml(msg, index) {
+  const isUser = msg.role === "user";
+  const metrics = !isUser && msg.metrics ? `
+    <div class="chat-metrics">${[
+      msg.metrics.tokens != null ? `${fmt(msg.metrics.tokens)} tokens` : null,
+      msg.metrics.tps != null ? `${msg.metrics.tps} tokens/s` : null,
+      msg.metrics.elapsed != null ? `${msg.metrics.elapsed}s` : null,
+    ].filter(Boolean).join(" · ")}</div>` : "";
+  const trimmed = !isUser && msg.trimmed ? `
+    <div class="chat-trimmed">${lang === "es"
+      ? `Contexto recortado: la ventana es de 1.024 tokens, así que se dejaron fuera ${msg.dropped || "los"} mensajes más antiguos de esta conversación para que cupiera la respuesta.`
+      : `Context trimmed: the window is 1,024 tokens, so ${msg.dropped || "the"} oldest messages of this conversation were left out to make room for the reply.`}</div>` : "";
+  return `<div class="chat-row ${isUser ? "user" : "model"}">
+    <div class="chat-bubble">
+      <div class="chat-who">${isUser ? (lang === "es" ? "Tú" : "You") : "ROOT"}</div>
+      <div class="chat-text">${esc(msg.content)}</div>
+      ${metrics}${trimmed}
+      ${isUser ? "" : `<button type="button" class="chat-copy" data-copy="${index}">${lang === "es" ? "Copiar respuesta" : "Copy reply"}</button>`}
+    </div>
+  </div>`;
+}
+
+function renderChat() {
+  const panel = $("#chat-panel");
+  if (!panel) return;
+  const s = state.status || {};
+  const available = !!(s.chat ? s.chat.available : s.model_available);
+  const cl = chatLang();
+  const suggestions = cl === "es"
+    ? ["Hola, ¿qué eres?", "Explícame qué es una raíz", "Escribe un haiku sobre un brote"]
+    : ["Hello, what are you?", "Explain what a root is", "Write a haiku about a sprout"];
+
+  const history = chatMessages.length
+    ? chatMessages.map(chatBubbleHtml).join("")
+    : `<p class="muted chat-empty">${available
+        ? (lang === "es" ? "Todavía no habéis hablado. Escribe abajo o prueba una de estas:" : "You have not talked yet. Write below or try one of these:")
+        : (lang === "es" ? "Aquí aparecerá vuestra conversación cuando ROOT nazca. El historial se guardará solo en este navegador." : "Your conversation will appear here when ROOT is born. History will be stored only in this browser.")}</p>` +
+      (available ? `<div class="chat-suggestions">${suggestions.map((q) =>
+        `<button type="button" class="chat-chip" data-suggest="${esc(q)}">${esc(q)}</button>`).join("")}</div>` : "");
+
+  const streaming = chatBusy ? `
+    <div class="chat-row model"><div class="chat-bubble">
+      <div class="chat-who">ROOT</div>
+      ${chatStreamText
+        ? `<div class="chat-text" id="chat-stream-text">${esc(chatStreamText.replace(/^\s+/, ""))}<span class="chat-cursor"></span></div>`
+        : `<div class="chat-typing" aria-label="${lang === "es" ? "ROOT está escribiendo" : "ROOT is typing"}"><span></span><span></span><span></span></div>
+           <div class="hint">${lang === "es" ? "Generando en la CPU del Oracle, token a token…" : "Generating on the Oracle CPU, token by token…"}</div>`}
+    </div></div>` : "";
+
+  const error = chatError ? `
+    <div class="chat-error" role="alert"><p>${esc(chatError)}</p>
+      ${available && chatMessages.length && chatMessages[chatMessages.length - 1].role === "user"
+        ? `<button type="button" class="btn ghost" id="chat-retry">${lang === "es" ? "Reintentar" : "Retry"}</button>` : ""}
+    </div>` : "";
+
+  panel.innerHTML = `
+    ${chatHeaderHtml()}
+    <div class="chat-messages" id="chat-messages">${history}${streaming}${error}</div>
+    <div class="chat-controls">
+      <div class="chat-control">
+        <div class="slider-row">
+          <label for="chat-temp">${lang === "es" ? "Temperatura" : "Temperature"}</label>
+          <input type="range" id="chat-temp" min="0" max="1.5" step="0.05" value="${chatSettings.temperature}" ${available ? "" : "disabled"}>
+          <output id="chat-temp-out">${chatSettings.temperature.toFixed(2)}</output>
+        </div>
+        <p class="hint">${lang === "es"
+          ? "Cuánto se arriesga al elegir el siguiente token: baja = más previsible y repetitivo; alta = más variado y más propenso a desbarrar."
+          : "How much it risks when picking the next token: low = more predictable and repetitive; high = more varied and more likely to ramble."}</p>
+      </div>
+      <div class="chat-control">
+        <div class="slider-row">
+          <label for="chat-max">${lang === "es" ? "Longitud máxima" : "Max length"}</label>
+          <input type="range" id="chat-max" min="32" max="300" step="16" value="${chatSettings.maxTokens}" ${available ? "" : "disabled"}>
+          <output id="chat-max-out">${chatSettings.maxTokens} tokens</output>
+        </div>
+        <p class="hint">${lang === "es"
+          ? "Tope de tokens de la respuesta. Comparte la ventana de 1.024 con la conversación: respuestas largas dejan menos sitio al historial."
+          : "Cap on reply tokens. It shares the 1,024 window with the conversation: long replies leave less room for history."}</p>
+      </div>
+      <div class="chat-control chat-lang-control">
+        <span class="chat-control-label">${lang === "es" ? "Idioma de la conversación" : "Conversation language"}</span>
+        <div class="gate-row" style="margin:6px 0 0">
+          <button type="button" data-chat-lang="es" class="${cl === "es" ? "active" : ""}">ES</button>
+          <button type="button" data-chat-lang="en" class="${cl === "en" ? "active" : ""}">EN</button>
+        </div>
+        <p class="hint">${lang === "es"
+          ? "En qué idioma se le presenta la conversación al modelo; escribe en ese idioma para darle la mejor pista."
+          : "The language the conversation is presented to the model in; write in that language to give it the best cue."}</p>
+      </div>
+    </div>
+    <div class="chat-compose">
+      <label class="field" style="flex:1;margin:0"><span>${lang === "es" ? "Tu mensaje" : "Your message"}</span>
+        <textarea id="chat-input" rows="2" ${available && !chatBusy ? "" : "disabled"}
+          placeholder="${available
+            ? (cl === "es" ? "Escribe a ROOT… (Enter para enviar, Mayús+Enter para salto de línea)" : "Write to ROOT… (Enter to send, Shift+Enter for a new line)")
+            : (lang === "es" ? "El chat se activa con el primer checkpoint" : "Chat switches on with the first checkpoint")}">${esc(chatDraft)}</textarea></label>
+      <div class="chat-compose-btns">
+        <button type="button" class="btn" id="chat-send" ${available && !chatBusy ? "" : "disabled"}>
+          ${chatBusy ? (lang === "es" ? "Generando…" : "Generating…") : (lang === "es" ? "Enviar" : "Send")}</button>
+        <button type="button" class="btn ghost" id="chat-new" ${chatBusy ? "disabled" : ""}>
+          ${lang === "es" ? "Conversación nueva" : "New conversation"}</button>
+      </div>
+    </div>
+    <p class="hint" style="margin-top:10px">${lang === "es"
+      ? "Cola de una generación cada vez y límites por visitante: el Oracle se comparte con otros servicios. Historial solo en este navegador, sin cuentas."
+      : "Queue of one generation at a time and per-visitor limits: the Oracle is shared with other services. History only in this browser, no accounts."}</p>`;
+
+  const box = $("#chat-messages");
+  if (box) box.scrollTop = box.scrollHeight;
+
+  panel.querySelectorAll("[data-copy]").forEach((btn) =>
+    btn.addEventListener("click", async () => {
+      const msg = chatMessages[Number(btn.getAttribute("data-copy"))];
+      if (!msg) return;
+      let ok = false;
+      try { await navigator.clipboard.writeText(msg.content); ok = true; } catch { /* portapapeles no disponible */ }
+      if (!ok) {
+        const ta = document.createElement("textarea");
+        ta.value = msg.content;
+        document.body.appendChild(ta);
+        ta.select();
+        try { ok = document.execCommand("copy"); } catch { ok = false; }
+        ta.remove();
+      }
+      btn.textContent = ok
+        ? (lang === "es" ? "Copiado ✓" : "Copied ✓")
+        : (lang === "es" ? "No se pudo copiar" : "Could not copy");
+      setTimeout(() => { btn.textContent = lang === "es" ? "Copiar respuesta" : "Copy reply"; }, 2000);
+    }));
+  panel.querySelectorAll("[data-suggest]").forEach((btn) =>
+    btn.addEventListener("click", () => {
+      chatDraft = btn.getAttribute("data-suggest");
+      renderChat();
+      const input = $("#chat-input");
+      if (input) input.focus();
+    }));
+  panel.querySelectorAll("[data-chat-lang]").forEach((btn) =>
+    btn.addEventListener("click", () => {
+      chatSettings.lang = btn.getAttribute("data-chat-lang");
+      saveChat();
+      renderChat();
+    }));
+  const temp = $("#chat-temp"), max = $("#chat-max"), input = $("#chat-input");
+  if (temp) temp.addEventListener("input", (e) => {
+    chatSettings.temperature = Number(e.target.value);
+    $("#chat-temp-out").textContent = chatSettings.temperature.toFixed(2);
+    saveChat();
+  });
+  if (max) max.addEventListener("input", (e) => {
+    chatSettings.maxTokens = Number(e.target.value);
+    $("#chat-max-out").textContent = chatSettings.maxTokens + " tokens";
+    saveChat();
+  });
+  if (input) {
+    input.addEventListener("input", (e) => { chatDraft = e.target.value; });
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        sendChat(false);
+      }
+    });
+  }
+  const send = $("#chat-send");
+  if (send) send.addEventListener("click", () => sendChat(false));
+  const retry = $("#chat-retry");
+  if (retry) retry.addEventListener("click", () => sendChat(true));
+  const fresh = $("#chat-new");
+  if (fresh) fresh.addEventListener("click", () => {
+    if (!chatMessages.length) { chatError = null; chatDraft = ""; renderChat(); return; }
+    showModal(lang === "es" ? "Conversación nueva" : "New conversation", `
+      <p>${lang === "es"
+        ? "Se borrará el historial guardado en este navegador. No hay copia en ningún servidor."
+        : "The history stored in this browser will be deleted. There is no copy on any server."}</p>
+      <div class="lesson-actions">
+        <button type="button" class="btn" id="chat-new-confirm">${lang === "es" ? "Borrar y empezar de nuevo" : "Delete and start over"}</button>
+        <button type="button" class="btn ghost" id="chat-new-cancel">${lang === "es" ? "Cancelar" : "Cancel"}</button>
+      </div>`);
+    $("#chat-new-cancel").addEventListener("click", hideModal);
+    $("#chat-new-confirm").addEventListener("click", () => {
+      chatMessages = [];
+      chatError = null;
+      chatDraft = "";
+      saveChat();
+      hideModal();
+      renderChat();
+    });
+  });
+}
+
+async function sendChat(retryLast) {
+  if (chatBusy) return;
+  if (!retryLast) {
+    const text = chatDraft.trim();
+    if (!text) return;
+    chatMessages.push({ role: "user", content: text });
+    chatDraft = "";
+    saveChat();
+  }
+  chatBusy = true;
+  chatStreamText = "";
+  chatError = null;
+  renderChat();
+
+  let meta = null;
+  let done = null;
+  const handleEvent = (event, data) => {
+    if (event === "meta") meta = data;
+    else if (event === "token" && data && data.text) {
+      chatStreamText += data.text;
+      const el = $("#chat-stream-text");
+      if (el) {
+        el.innerHTML = esc(chatStreamText.replace(/^\s+/, "")) + '<span class="chat-cursor"></span>';
+        const box = $("#chat-messages");
+        if (box) box.scrollTop = box.scrollHeight;
+      } else {
+        renderChat(); // primer token: cambia el indicador por la burbuja
+      }
+    } else if (event === "done") done = data;
+    else if (event === "error" && data) {
+      chatError = (lang === "es" ? data.message_es : data.message_en) ||
+        (lang === "es" ? "Se cortó la generación a mitad." : "Generation was cut off midway.");
+    }
+  };
+  const parseBlock = (block) => {
+    let event = null, data = null;
+    for (const line of block.split("\n")) {
+      if (line.startsWith("event:")) event = line.slice(6).trim();
+      else if (line.startsWith("data:")) {
+        try { data = JSON.parse(line.slice(5).trim()); } catch { data = null; }
+      }
+    }
+    if (event) handleEvent(event, data);
+  };
+
+  try {
+    const resp = await fetch("api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        messages: chatMessages.map((m) => ({ role: m.role, content: m.content })),
+        lang: chatLang(),
+        temperature: chatSettings.temperature,
+        max_tokens: chatSettings.maxTokens,
+        stream: true,
+      }),
+    });
+    if (!resp.ok) {
+      let data = null;
+      try { data = await resp.json(); } catch { /* sin JSON */ }
+      chatError = (data && (lang === "es" ? data.message_es : data.message_en)) ||
+        (lang === "es" ? "No se pudo generar ahora mismo." : "Could not generate right now.");
+    } else if (resp.body && resp.body.getReader) {
+      const reader = resp.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      for (;;) {
+        const { value, done: finished } = await reader.read();
+        if (finished) break;
+        buffer += decoder.decode(value, { stream: true });
+        let cut;
+        while ((cut = buffer.indexOf("\n\n")) >= 0) {
+          parseBlock(buffer.slice(0, cut));
+          buffer = buffer.slice(cut + 2);
+        }
+      }
+      if (buffer.trim()) parseBlock(buffer);
+    } else {
+      // Navegador sin streaming: respuesta completa de una vez.
+      (await resp.text()).split("\n\n").forEach(parseBlock);
+    }
+  } catch {
+    chatError = lang === "es" ? "Sin conexión con el servidor." : "No connection to the server.";
+  }
+
+  chatBusy = false;
+  const finalText = ((done && done.text) || chatStreamText || "").replace(/^\s+/, "").trimEnd();
+  if (finalText) {
+    chatMessages.push({
+      role: "assistant",
+      content: finalText,
+      metrics: done ? {
+        tokens: done.tokens_predicted ?? null,
+        tps: done.tokens_per_second ?? null,
+        elapsed: done.elapsed_s ?? null,
+      } : null,
+      trimmed: !!(done && done.context_trimmed) || !!(meta && meta.context_trimmed),
+      dropped: (done && done.dropped_messages) || (meta && meta.dropped_messages) || 0,
+    });
+    saveChat();
+  } else if (!chatError) {
+    chatError = lang === "es"
+      ? "ROOT devolvió una respuesta vacía. Prueba otra vez o sube la temperatura."
+      : "ROOT returned an empty reply. Try again or raise the temperature.";
+  }
+  chatStreamText = "";
+  renderChat();
+  const input = $("#chat-input");
+  if (input && !input.disabled) input.focus();
 }
 
 /* ---------- lecciones ---------- */
@@ -1135,6 +1504,7 @@ function renderDiary() {
 function renderAll() {
   renderNav();
   renderCockpit();
+  renderChat();
   renderLessons();
   renderTokenizer();
   renderArchitecture();

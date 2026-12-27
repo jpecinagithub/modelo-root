@@ -1,8 +1,16 @@
 # Modelo ROOT — despliegue del aula en el Oracle
 
-**Estado: preparado, NO ejecutado.** Este plan se reporta a Jon antes de
-disparar autorizaciones; el despliegue se agrupa en **una sola operación
-SSH** para no pedir aprobación paso a paso.
+**Estado: EJECUTADO el 2026-12-27** con OK expreso de Jon. Aula viva en
+https://jpecina.duckdns.org/root/ verificada desde fuera (200, health,
+status `training:"pending"` + `tokenizer_available:true`, tokenizador
+200 de 2.336.601 bytes, chat 503 honesto). Lecciones del despliegue:
+`/opt/modelo-root` necesita `sudo mkdir` + chown; los ficheros del
+workspace llegan 600 y el contenedor (uid 10001) no los lee — el
+Dockerfile hace `chmod -R a+rX /app` y `data/tokenizer.json` va 644;
+una location regex no admite `proxy_pass` con URI (nginx -t lo cazó y
+se revirtió sin recargar; ahora locations exactas para sw.js/index.html);
+`proxy_buffering off` para el streaming SSE del chat. Backup nginx:
+`mi-gps.bak-20261227-modelo-root`.
 
 ## Qué se despliega
 

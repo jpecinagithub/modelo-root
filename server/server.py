@@ -13,6 +13,17 @@ Serves the static classroom in ../web and a small JSON API:
   GET  /api/tokenizer     tokenizer.json from ROOT_DATA_DIR (404 if absent)
   POST /api/generate      proxies to a local llama.cpp server (queue of 1,
                           per-IP rate limits); 503 while no model is deployed
+  POST /api/chat          chat with the model. Body: {"messages":
+                          [{"role": "user"|"assistant", "content": str}],
+                          "lang": "es"|"en", "temperature": float,
+                          "max_tokens": int, "stream": bool (default true)}.
+                          Streaming replies are Server-Sent Events relayed
+                          from llama.cpp (meta / token / done / error); if
+                          llama.cpp answers without streaming, the full text
+                          is sent as a single token event. With
+                          "stream": false the reply is one JSON object.
+                          Same queue of 1 and per-IP limits as /api/generate
+                          (shared lock and counters); 503 while no model.
   POST /api/attention     prepared interface; 501 until first checkpoint
   GET  /api/embeddings/neighbors?word=   prepared interface; 501 for now
 
@@ -30,6 +41,52 @@ Environment:
   ROOT_RATE_PER_DAY    generations per IP per day    (default 120)
   ROOT_MAX_TOKENS      max tokens per generation     (default 300)
   ROOT_LLAMA_TIMEOUT   seconds to wait for llama.cpp  (default 180)
+
+Chat prompt formats (the contract the training phases must honour)
+------------------------------------------------------------------
+The context window is 1,024 tokens. Before calling llama.cpp the oldest
+turns are dropped until the estimated prompt fits in
+1024 - max_tokens - 16 tokens; the reply always reports
+"context_trimmed" and "dropped_messages" so the UI can say so honestly.
+Token counts here are estimates (chars/3, deliberately conservative for
+ES/EN BPE); the generated-token count and tokens/s in the reply are the
+real numbers reported by llama.cpp / measured on this server.
+
+Base model (status.json without "instruction_tuned": true) — the model
+only continues text, so the conversation is rendered as a plain
+transcript for it to continue, with stop sequences at the next turn:
+
+    Conversación con ROOT, un modelo de lenguaje bilingüe español-inglés.
+
+    Usuario: <turn>
+    ROOT: <turn>
+    Usuario: <turn>
+    ROOT:
+    (stop: "\\nUsuario:", "\\nUser:", "\\nROOT:")
+
+    English UI language uses "Conversation with ROOT, ..." and
+    "User:" / "ROOT:" labels instead.
+
+Instruction-tuned model (status.json "instruction_tuned": true, set by
+the tuning phase) — marker format; the tuning dataset MUST be built
+with exactly these markers so training and serving agree:
+
+    <|system|>
+    Eres ROOT, un modelo de lenguaje bilingüe español-inglés de unos
+    145 millones de parámetros, entrenado desde cero. Responde en
+    español, con claridad y brevedad. Si no sabes algo, dilo.
+    <|end|>
+    <|user|>
+    <turn>
+    <|end|>
+    <|assistant|>
+    <turn>
+    <|end|>
+    <|user|>
+    <turn>
+    <|end|>
+    <|assistant|>
+    (stop: "<|end|>", "<|user|>", "<|system|>", "<|assistant|>")
 """
 
 import json
@@ -76,6 +133,119 @@ MODEL_CARD = {
     "architecture": "Llama-compatible decoder (GQA, SwiGLU, tied embeddings)",
     "languages": ["es", "en"],
 }
+
+CONTEXT_TOKENS = MODEL_CARD["context"]  # 1024, hard window of the model
+CHAT_RESERVE_TOKENS = 16  # slack for BOS / format markers llama.cpp adds
+
+CHAT_SYSTEM = {
+    "es": (
+        "Eres ROOT, un modelo de lenguaje bilingüe español-inglés de unos "
+        "145 millones de parámetros, entrenado desde cero. Responde en "
+        "español, con claridad y brevedad. Si no sabes algo, dilo."
+    ),
+    "en": (
+        "You are ROOT, a bilingual Spanish-English language model of about "
+        "145 million parameters, trained from scratch. Answer in English, "
+        "clearly and briefly. If you do not know something, say so."
+    ),
+}
+CHAT_TRANSCRIPT_HEAD = {
+    "es": "Conversación con ROOT, un modelo de lenguaje bilingüe español-inglés.",
+    "en": "Conversation with ROOT, a bilingual Spanish-English language model.",
+}
+CHAT_USER_LABEL = {"es": "Usuario", "en": "User"}
+CHAT_STOP_BASE = ["\nUsuario:", "\nUser:", "\nROOT:"]
+CHAT_STOP_INSTRUCTION = ["<|end|>", "<|user|>", "<|system|>", "<|assistant|>"]
+
+
+def estimate_tokens(text):
+    """Conservative token estimate for ES/EN BPE (~3 chars/token).
+
+    Only used to trim the chat context to the 1,024-token window; it is
+    labelled as an estimate wherever it is reported.
+    """
+    return max(1, -(-len(text) // 3))
+
+
+def render_chat_prompt(messages, lang, instruction_tuned):
+    """Render the conversation in the format for the model's phase.
+
+    See the module docstring for the two formats (base transcript vs
+    instruction markers). The prompt always ends open, ready for the
+    model to continue as ROOT / assistant.
+    """
+    if instruction_tuned:
+        parts = [f"<|system|>\n{CHAT_SYSTEM[lang]}\n<|end|>\n"]
+        for msg in messages:
+            role = "user" if msg["role"] == "user" else "assistant"
+            parts.append(f"<|{role}|>\n{msg['content']}\n<|end|>\n")
+        parts.append("<|assistant|>\n")
+        return "".join(parts)
+    user_label = CHAT_USER_LABEL[lang]
+    parts = [CHAT_TRANSCRIPT_HEAD[lang] + "\n\n"]
+    for msg in messages:
+        label = user_label if msg["role"] == "user" else "ROOT"
+        parts.append(f"{label}: {msg['content']}\n")
+    parts.append("ROOT:")
+    return "".join(parts)
+
+
+def build_chat_prompt(messages, lang, instruction_tuned, max_tokens):
+    """Trim oldest turns until the prompt fits the 1,024-token window.
+
+    Budget: 1024 - max_tokens (room for the reply) - reserve. The last
+    user turn is never dropped; if it alone overflows, its beginning is
+    cut (keeping the end, where the actual question usually is).
+    Returns (prompt, context_trimmed, dropped_messages, est_tokens).
+    """
+    budget = max(64, CONTEXT_TOKENS - max_tokens - CHAT_RESERVE_TOKENS)
+    kept = list(messages)
+    dropped = 0
+    prompt = render_chat_prompt(kept, lang, instruction_tuned)
+    while len(kept) > 1 and estimate_tokens(prompt) > budget:
+        kept.pop(0)
+        dropped += 1
+        # Never leave the transcript starting with a ROOT/assistant turn
+        # whose question was dropped.
+        while len(kept) > 1 and kept[0]["role"] == "assistant":
+            kept.pop(0)
+            dropped += 1
+        prompt = render_chat_prompt(kept, lang, instruction_tuned)
+    trimmed = dropped > 0
+    if estimate_tokens(prompt) > budget:
+        # Single oversized turn: cut its beginning to fit the budget.
+        overhead = estimate_tokens(
+            render_chat_prompt([{"role": "user", "content": ""}],
+                               lang, instruction_tuned))
+        allowed_chars = max(32, (budget - overhead) * 3)
+        last = dict(kept[-1])
+        if len(last["content"]) > allowed_chars:
+            last["content"] = last["content"][-allowed_chars:]
+            kept[-1] = last
+            trimmed = True
+            prompt = render_chat_prompt(kept, lang, instruction_tuned)
+    return prompt, trimmed, dropped, estimate_tokens(prompt)
+
+
+def instruction_tuned_declared(declared):
+    """True only when status.json says the tuning phase has happened."""
+    if not isinstance(declared, dict):
+        return False
+    return bool(declared.get("instruction_tuned")) or (
+        declared.get("chat_format") == "instruction"
+    )
+
+
+def checkpoint_header(checkpoint):
+    """Version/step/loss of a checkpoint, only fields that really exist."""
+    if not isinstance(checkpoint, dict):
+        return None
+    header = {}
+    for key in ("id", "name", "step", "tokens_seen",
+                "loss", "loss_es", "loss_en"):
+        if checkpoint.get(key) is not None:
+            header[key] = checkpoint[key]
+    return header or None
 
 
 def read_json_file(name):
@@ -146,6 +316,14 @@ def build_status():
         "diary": declared.get("diary", []),
         "updated_at": declared.get("updated_at"),
         "message": declared.get("message"),
+        # Chat header data: honest availability, whether the instruction
+        # tuning phase has happened (flag in status.json), and the real
+        # version/step/loss of the last checkpoint when published.
+        "chat": {
+            "available": bool(LLAMA_URL),
+            "instruction_tuned": instruction_tuned_declared(declared),
+            "checkpoint": checkpoint_header(last_checkpoint),
+        },
     }
     return status
 
@@ -179,9 +357,9 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
-    def read_body_json(self):
+    def read_body_json(self, max_bytes=64_000):
         length = int(self.headers.get("Content-Length") or 0)
-        if length <= 0 or length > 64_000:
+        if length <= 0 or length > max_bytes:
             return None
         try:
             return json.loads(self.rfile.read(length).decode("utf-8"))
@@ -228,6 +406,8 @@ class Handler(BaseHTTPRequestHandler):
         path = unquote(urlparse(self.path).path)
         if path == "/api/generate":
             return self.handle_generate()
+        if path == "/api/chat":
+            return self.handle_chat()
         if path == "/api/attention":
             return self.send_json(501, {
                 "error": "not_available_yet",
@@ -324,6 +504,223 @@ class Handler(BaseHTTPRequestHandler):
             })
         finally:
             GENERATE_LOCK.release()
+
+    # -- chat ------------------------------------------------------------
+    def send_sse(self, event, payload):
+        chunk = (
+            f"event: {event}\n"
+            f"data: {json.dumps(payload, ensure_ascii=False)}\n\n"
+        ).encode("utf-8")
+        self.wfile.write(chunk)
+        self.wfile.flush()
+
+    def handle_chat(self):
+        if API_KEY and self.headers.get("X-API-Key", "") != API_KEY:
+            return self.send_json(401, {"error": "invalid_api_key"})
+        payload = self.read_body_json(max_bytes=128_000)
+        if not isinstance(payload, dict):
+            return self.send_json(400, {"error": "invalid_json"})
+
+        raw_messages = payload.get("messages")
+        if not isinstance(raw_messages, list) or not raw_messages:
+            return self.send_json(400, {"error": "empty_messages"})
+        if len(raw_messages) > 100:
+            return self.send_json(400, {"error": "too_many_messages"})
+        messages = []
+        for item in raw_messages:
+            if not isinstance(item, dict):
+                return self.send_json(400, {"error": "invalid_message"})
+            role = item.get("role")
+            content = str(item.get("content", "")).strip()
+            if role not in ("user", "assistant") or not content:
+                return self.send_json(400, {"error": "invalid_message"})
+            if len(content) > 8000:
+                return self.send_json(400, {"error": "message_too_long"})
+            messages.append({"role": role, "content": content})
+        if messages[-1]["role"] != "user":
+            return self.send_json(400, {"error": "last_message_must_be_user"})
+
+        lang = payload.get("lang") if payload.get("lang") in ("es", "en") else "es"
+        stream = payload.get("stream", True) is not False
+        try:
+            max_tokens = int(payload.get("max_tokens", 200))
+            temperature = float(payload.get("temperature", 0.8))
+        except (TypeError, ValueError):
+            return self.send_json(400, {"error": "invalid_parameters"})
+        max_tokens = max(1, min(max_tokens, MAX_TOKENS))
+        temperature = max(0.0, min(temperature, 2.0))
+
+        if not LLAMA_URL:
+            return self.send_json(503, {
+                "error": "model_not_deployed",
+                "message_es": "ROOT aún no ha nacido: el chat se activa con el primer checkpoint.",
+                "message_en": "ROOT has not been born yet: chat switches on with the first checkpoint.",
+            })
+
+        declared = read_json_file("status.json") or {}
+        tuned = instruction_tuned_declared(declared)
+        checkpoints = read_json_file("checkpoints.json")
+        if isinstance(checkpoints, dict):
+            checkpoints = checkpoints.get("checkpoints", [])
+        last_checkpoint = (
+            checkpoints[-1]
+            if isinstance(checkpoints, list) and checkpoints else None
+        )
+        prompt, trimmed, dropped, prompt_tokens = build_chat_prompt(
+            messages, lang, tuned, max_tokens)
+        meta = {
+            "context_trimmed": trimmed,
+            "dropped_messages": dropped,
+            "prompt_tokens_estimated": prompt_tokens,
+            "context_tokens": CONTEXT_TOKENS,
+            "instruction_tuned": tuned,
+            "checkpoint": checkpoint_header(last_checkpoint),
+            "lang": lang,
+        }
+
+        # Queue of 1, shared with /api/generate. The lock is taken before
+        # the rate check so a "busy" reply does not burn visitor quota.
+        if not GENERATE_LOCK.acquire(blocking=False):
+            return self.send_json(429, {
+                "error": "busy",
+                "message_es": "El modelo está generando para otra persona (cola de 1). Espera unos segundos.",
+                "message_en": "The model is generating for someone else (queue of 1). Wait a few seconds.",
+            })
+        try:
+            if not rate_limit_ok(self.client_ip()):
+                return self.send_json(429, {
+                    "error": "rate_limited",
+                    "message_es": "Límite de generaciones alcanzado. Inténtalo más tarde.",
+                    "message_en": "Generation limit reached. Please try again later.",
+                })
+            request_body = json.dumps({
+                "prompt": prompt,
+                "n_predict": max_tokens,
+                "temperature": temperature,
+                "cache_prompt": True,
+                "stream": stream,
+                "stop": CHAT_STOP_INSTRUCTION if tuned else CHAT_STOP_BASE,
+            }).encode("utf-8")
+            request = urllib.request.Request(
+                LLAMA_URL,
+                data=request_body,
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            started = time.time()
+            try:
+                resp = urllib.request.urlopen(request, timeout=LLAMA_TIMEOUT)
+            except (urllib.error.URLError, OSError) as exc:
+                return self.send_json(502, {
+                    "error": "model_unreachable",
+                    "detail": str(exc),
+                })
+            with resp:
+                content_type = resp.headers.get("Content-Type", "")
+                if stream and "text/event-stream" in content_type:
+                    return self.relay_chat_stream(resp, meta, started)
+                # llama.cpp answered in one piece (or stream was not
+                # requested): honest full reply, no fake token drip.
+                try:
+                    result = json.loads(resp.read().decode("utf-8"))
+                except (OSError, ValueError) as exc:
+                    return self.send_json(502, {
+                        "error": "model_unreachable",
+                        "detail": str(exc),
+                    })
+            elapsed = time.time() - started
+            done = self.chat_done_payload(
+                result.get("content", ""),
+                result.get("tokens_predicted"), elapsed, meta)
+            if not stream:
+                return self.send_json(200, done)
+            self.begin_sse()
+            try:
+                self.send_sse("meta", meta)
+                if done["text"]:
+                    self.send_sse("token", {"text": done["text"]})
+                self.send_sse("done", done)
+            except (BrokenPipeError, ConnectionResetError):
+                pass
+            return None
+        finally:
+            GENERATE_LOCK.release()
+
+    @staticmethod
+    def chat_done_payload(text, tokens, elapsed, meta):
+        # The transcript format ends "ROOT:" so the continuation usually
+        # starts with a space or newline; that is formatting, not content.
+        text = (text or "").lstrip(" \n")
+        for stop in CHAT_STOP_BASE + CHAT_STOP_INSTRUCTION:
+            marker = stop.strip()
+            if marker and marker in text:
+                text = text.split(marker)[0].rstrip()
+        return {
+            **meta,
+            "text": text,
+            "tokens_predicted": tokens,
+            "elapsed_s": round(elapsed, 2),
+            "tokens_per_second": (
+                round(tokens / elapsed, 1) if tokens and elapsed > 0 else None
+            ),
+        }
+
+    def begin_sse(self):
+        self.send_response(200)
+        self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Accel-Buffering", "no")  # nginx: do not buffer
+        self.end_headers()
+
+    def relay_chat_stream(self, resp, meta, started):
+        """Relay llama.cpp SSE token by token as our own SSE events."""
+        self.begin_sse()
+        full_text = ""
+        tokens = None
+        chunks = 0
+        try:
+            self.send_sse("meta", meta)
+            for raw_line in resp:
+                line = raw_line.decode("utf-8", "replace").strip()
+                if not line.startswith("data:"):
+                    continue
+                data = line[5:].strip()
+                if not data or data == "[DONE]":
+                    continue
+                try:
+                    chunk = json.loads(data)
+                except ValueError:
+                    continue
+                piece = chunk.get("content", "")
+                if piece:
+                    chunks += 1
+                    full_text += piece
+                    # Hold back nothing: the first piece may carry the
+                    # formatting space after "ROOT:"; the UI trims the
+                    # leading whitespace of the assembled bubble.
+                    self.send_sse("token", {"text": piece})
+                if chunk.get("tokens_predicted") is not None:
+                    tokens = chunk["tokens_predicted"]
+                if chunk.get("stop"):
+                    break
+            elapsed = time.time() - started
+            if tokens is None:
+                tokens = chunks or None  # llama.cpp normally reports it
+            self.send_sse("done", self.chat_done_payload(
+                full_text, tokens, elapsed, meta))
+        except (BrokenPipeError, ConnectionResetError):
+            pass  # visitor closed the tab; the lock is released by caller
+        except (OSError, ValueError) as exc:
+            try:
+                self.send_sse("error", {
+                    "error": "model_unreachable",
+                    "detail": str(exc),
+                    "message_es": "Se cortó la generación a mitad. Inténtalo de nuevo.",
+                    "message_en": "Generation was cut off midway. Please try again.",
+                })
+            except (BrokenPipeError, ConnectionResetError):
+                pass
+        return None
 
     def serve_static(self, path):
         if path in ("/", ""):

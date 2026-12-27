@@ -35,6 +35,8 @@ def http(method, url, body=None, headers=None):
 
 class StubLlama(BaseHTTPRequestHandler):
     delay = 0.0
+    last_payload = None
+    stream_pieces = [" Hola", " desde", " ROOT"]
 
     def log_message(self, *args):
         pass
@@ -42,8 +44,25 @@ class StubLlama(BaseHTTPRequestHandler):
     def do_POST(self):
         length = int(self.headers.get("Content-Length") or 0)
         payload = json.loads(self.rfile.read(length) or b"{}")
+        StubLlama.last_payload = payload
         if StubLlama.delay:
             time.sleep(StubLlama.delay)
+        if payload.get("stream"):
+            # llama.cpp /completion SSE: one JSON chunk per token, the
+            # last one with stop=true and the real tokens_predicted.
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream")
+            self.end_headers()
+            for piece in StubLlama.stream_pieces:
+                chunk = {"content": piece, "stop": False}
+                self.wfile.write(
+                    f"data: {json.dumps(chunk)}\n\n".encode())
+                self.wfile.flush()
+            final = {"content": "", "stop": True,
+                     "tokens_predicted": len(StubLlama.stream_pieces)}
+            self.wfile.write(f"data: {json.dumps(final)}\n\n".encode())
+            self.wfile.flush()
+            return
         body = json.dumps({
             "content": " continuación de prueba",
             "tokens_predicted": payload.get("n_predict", 0),
@@ -53,6 +72,21 @@ class StubLlama(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
+
+
+def parse_sse(body):
+    """Return [(event, data_dict), ...] from an SSE response body."""
+    events = []
+    for block in body.strip().split("\n\n"):
+        event, data = None, None
+        for line in block.splitlines():
+            if line.startswith("event:"):
+                event = line[6:].strip()
+            elif line.startswith("data:"):
+                data = json.loads(line[5:].strip())
+        if event:
+            events.append((event, data))
+    return events
 
 
 class ServerTest(unittest.TestCase):
@@ -87,6 +121,7 @@ class ServerTest(unittest.TestCase):
         self.server_mod.API_KEY = ""
         self.server_mod.RATE_LOG.clear()
         StubLlama.delay = 0.0
+        StubLlama.last_payload = None
         for name in ("status.json", "metrics.jsonl", "checkpoints.json",
                      "tokenizer.json"):
             (self.data_dir / name).unlink(missing_ok=True)
@@ -201,6 +236,172 @@ class ServerTest(unittest.TestCase):
         code, _ = http("POST", self.base + "/api/generate", {"prompt": "x"},
                        headers={"X-API-Key": "test-key"})
         self.assertEqual(code, 200)
+
+    # -- chat -------------------------------------------------------------
+    def use_stub(self):
+        self.server_mod.LLAMA_URL = (
+            f"http://127.0.0.1:{self.stub_port}/completion")
+
+    def test_chat_503_honest_without_model(self):
+        code, body = http("POST", self.base + "/api/chat",
+                          {"messages": [{"role": "user", "content": "Hola"}]})
+        data = json.loads(body)
+        self.assertEqual(code, 503)
+        self.assertEqual(data["error"], "model_not_deployed")
+        self.assertIn("ROOT aún no ha nacido", data["message_es"])
+        self.assertIn("has not been born yet", data["message_en"])
+        # status says the same, honestly, for the chat header
+        _, body = http("GET", self.base + "/api/status")
+        chat = json.loads(body)["chat"]
+        self.assertFalse(chat["available"])
+        self.assertFalse(chat["instruction_tuned"])
+        self.assertIsNone(chat["checkpoint"])
+
+    def test_chat_validation(self):
+        self.use_stub()
+        for payload in (
+            {"messages": []},
+            {"messages": [{"role": "assistant", "content": "hola"}]},
+            {"messages": [{"role": "user", "content": "  "}]},
+            {"messages": [{"role": "system", "content": "hola"}]},
+        ):
+            code, _ = http("POST", self.base + "/api/chat", payload)
+            self.assertEqual(code, 400, payload)
+
+    def test_chat_streaming_base_format_and_metrics(self):
+        self.use_stub()
+        code, body = http("POST", self.base + "/api/chat", {
+            "messages": [
+                {"role": "user", "content": "¿Qué eres?"},
+                {"role": "assistant", "content": "Soy ROOT."},
+                {"role": "user", "content": "Saluda"},
+            ],
+            "lang": "es", "temperature": 0.7, "max_tokens": 64,
+        })
+        self.assertEqual(code, 200)
+        events = parse_sse(body)
+        kinds = [kind for kind, _ in events]
+        self.assertEqual(kinds[0], "meta")
+        self.assertEqual(kinds[-1], "done")
+        self.assertEqual(kinds.count("token"), 3)
+        streamed = "".join(d["text"] for k, d in events if k == "token")
+        self.assertEqual(streamed.strip(), "Hola desde ROOT")
+        meta = events[0][1]
+        self.assertFalse(meta["context_trimmed"])
+        self.assertFalse(meta["instruction_tuned"])
+        done = events[-1][1]
+        self.assertEqual(done["text"], "Hola desde ROOT")
+        self.assertEqual(done["tokens_predicted"], 3)
+        self.assertIsNotNone(done["tokens_per_second"])
+        self.assertGreaterEqual(done["elapsed_s"], 0)
+        # base model: plain transcript prompt + turn stop sequences
+        sent = StubLlama.last_payload
+        self.assertTrue(sent["stream"])
+        self.assertIn("Usuario: ¿Qué eres?", sent["prompt"])
+        self.assertIn("ROOT: Soy ROOT.", sent["prompt"])
+        self.assertTrue(sent["prompt"].endswith("ROOT:"))
+        self.assertIn("\nUsuario:", sent["stop"])
+        self.assertEqual(sent["n_predict"], 64)
+
+    def test_chat_non_streaming_json(self):
+        self.use_stub()
+        code, body = http("POST", self.base + "/api/chat", {
+            "messages": [{"role": "user", "content": "Hello"}],
+            "lang": "en", "stream": False, "max_tokens": 10,
+        })
+        data = json.loads(body)
+        self.assertEqual(code, 200)
+        self.assertEqual(data["text"], "continuación de prueba")
+        self.assertEqual(data["tokens_predicted"], 10)
+        self.assertIsNotNone(data["tokens_per_second"])
+        self.assertIn("User: Hello", StubLlama.last_payload["prompt"])
+
+    def test_chat_context_trimmed_to_1024(self):
+        self.use_stub()
+        long_turn = "palabra " * 220  # ~1,760 chars ≈ 587 est. tokens
+        messages = []
+        for i in range(4):
+            messages.append({"role": "user",
+                             "content": f"turno-{i} " + long_turn})
+            messages.append({"role": "assistant",
+                             "content": f"respuesta-{i} " + long_turn})
+        messages.append({"role": "user", "content": "pregunta final"})
+        code, body = http("POST", self.base + "/api/chat", {
+            "messages": messages, "lang": "es", "max_tokens": 200,
+        })
+        self.assertEqual(code, 200)
+        events = parse_sse(body)
+        meta, done = events[0][1], events[-1][1]
+        self.assertTrue(meta["context_trimmed"])
+        self.assertGreater(meta["dropped_messages"], 0)
+        self.assertTrue(done["context_trimmed"])
+        # prompt estimate + reply room fits the 1,024 window
+        self.assertLessEqual(
+            meta["prompt_tokens_estimated"] + 200, 1024)
+        sent_prompt = StubLlama.last_payload["prompt"]
+        self.assertIn("pregunta final", sent_prompt)
+        self.assertNotIn("turno-0", sent_prompt)  # oldest dropped first
+
+    def test_chat_instruction_format_and_header(self):
+        self.use_stub()
+        (self.data_dir / "status.json").write_text(json.dumps({
+            "phase": "deployment", "training": "finished",
+            "instruction_tuned": True,
+        }))
+        (self.data_dir / "checkpoints.json").write_text(json.dumps([
+            {"id": "root-v1", "step": 42000,
+             "loss_es": 2.31, "loss_en": 2.05},
+        ]))
+        _, body = http("GET", self.base + "/api/status")
+        chat = json.loads(body)["chat"]
+        self.assertTrue(chat["available"])
+        self.assertTrue(chat["instruction_tuned"])
+        self.assertEqual(chat["checkpoint"]["id"], "root-v1")
+        self.assertEqual(chat["checkpoint"]["step"], 42000)
+        self.assertEqual(chat["checkpoint"]["loss_es"], 2.31)
+
+        code, body = http("POST", self.base + "/api/chat", {
+            "messages": [{"role": "user", "content": "Hola"}],
+            "lang": "es",
+        })
+        self.assertEqual(code, 200)
+        events = parse_sse(body)
+        self.assertTrue(events[0][1]["instruction_tuned"])
+        self.assertEqual(events[0][1]["checkpoint"]["id"], "root-v1")
+        sent = StubLlama.last_payload
+        self.assertIn("<|system|>", sent["prompt"])
+        self.assertIn("Responde en español", sent["prompt"])
+        self.assertIn("<|user|>\nHola\n<|end|>", sent["prompt"])
+        self.assertTrue(sent["prompt"].endswith("<|assistant|>\n"))
+        self.assertIn("<|end|>", sent["stop"])
+
+    def test_chat_queue_of_one(self):
+        self.use_stub()
+        StubLlama.delay = 1.0
+        results = []
+        t = threading.Thread(target=lambda: results.append(http(
+            "POST", self.base + "/api/chat",
+            {"messages": [{"role": "user", "content": "uno"}]})[0]))
+        t.start()
+        time.sleep(0.3)
+        code, body = http("POST", self.base + "/api/chat",
+                          {"messages": [{"role": "user",
+                                         "content": "dos"}]})
+        self.assertEqual(code, 429)
+        self.assertEqual(json.loads(body)["error"], "busy")
+        # /api/generate shares the same queue of 1
+        code, _ = http("POST", self.base + "/api/generate",
+                       {"prompt": "tres"})
+        self.assertEqual(code, 429)
+        t.join()
+        self.assertEqual(results, [200])
+
+    def test_chat_shares_rate_limit(self):
+        self.use_stub()
+        codes = [http("POST", self.base + "/api/chat",
+                      {"messages": [{"role": "user", "content": "x"}],
+                       "stream": False})[0] for _ in range(4)]
+        self.assertEqual(codes, [200, 200, 200, 429])  # 3/hour in this test
 
     # -- static ----------------------------------------------------------
     def test_static_index_and_traversal(self):

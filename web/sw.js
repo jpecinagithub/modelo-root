@@ -1,7 +1,7 @@
 /* Modelo ROOT — service worker.
    Caches ONLY the app shell. /api/ responses are never cached: the
    cockpit must always show the real state of the process. */
-const CACHE = "modelo-root-shell-v1";
+const CACHE = "modelo-root-shell-v2";
 const SHELL = [
   "./",
   "./index.html",

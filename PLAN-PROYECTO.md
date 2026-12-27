@@ -41,8 +41,10 @@ Mezcla propuesta, solo fuentes con licencia clara:
 - Inglés educativo y general: FineWeb-Edu (muestra), Wikipedia EN, libros de dominio público.
 - Español: FineWeb-2 en español o equivalente abierto, Wikipedia ES, libros de dominio público.
 - Sintético educativo tipo Cosmopedia (texto de libro de texto generado), si la licencia encaja.
-- Pequeña parte de matemáticas y código abierto para no ser analfabeto en números.
-- Reparto orientativo: 55 % inglés, 35 % español, 10 % mate/código/otros.
+- Matemáticas para no ser analfabeto en números. **Cero código**:
+  decisión del 2026-12-27 (Jon delegó) porque no apareció fuente de
+  código con licencia clara verificada; no se mete código dudoso.
+- Reparto: 55 % inglés, 35 % español, 10 % matemáticas.
 - Preparación fuera de Kaggle (VM de Muse + Oracle): limpieza, deduplicación ligera, tokenización y empaquetado en ficheros binarios compactos. 3.000 M de tokens en uint16 ocupan unos 6 GB: caben en los 20 GB de Kaggle junto a checkpoints si se gestiona bien.
 - Validación separada ES y EN, nunca entrenada, para medir de verdad.
 
@@ -66,7 +68,8 @@ Mezcla propuesta, solo fuentes con licencia clara:
 ## Decisiones de Jon
 
 1. ¿146 M bilingüe como objetivo, con bajada a 111 M si la medición de humo lo pide?
-2. ¿Mezcla 55/35/10 EN/ES/mate-código o más peso al español?
+2. ~~¿Mezcla 55/35/10 EN/ES/mate-código?~~ Decidido 2026-12-27:
+   55/35/10 EN/ES/matemáticas, cero código (Jon delegó).
 3. ¿Nombre del proyecto/modelo?
 4. ¿Cuenta de Kaggle: ya tienes una verificada o la creamos/verificamos en la fase 0?
 
@@ -94,7 +97,8 @@ Mezcla propuesta, solo fuentes con licencia clara:
 - **Tokenizador BPE real de 32.768** ya entrenado con muestra de 24 MB
   de las seis fuentes; el definitivo se reentrena en Kaggle con muestra
   mayor. Fuentes y licencias verificadas en `docs/fuentes-datos.md`;
-  código sin fuente de licencia clara: no se mete código dudoso.
+  código sin fuente de licencia clara: decisión 2026-12-27, 10 %
+  matemáticas y cero código.
 - **Oracle leído (solo lectura):** ARM 4 CPU, 144 GB libres, 16 GiB RAM
   disponibles, puertos 3970 (aula) y 3971 (llama-server local) libres;
   ruta propuesta `/root/` con grep completo antes de tocar nginx
@@ -105,6 +109,12 @@ Mezcla propuesta, solo fuentes con licencia clara:
   evaluación. Regla tras el humo: tokens = mínimo(3.000 M, ritmo × 26 h)
   reservando ~2 h; si ritmo <22 k tok/s, valorar 110 M. Cuota semanal
   ~30 h es el cuello de botella que manda.
-- **Pendiente de Jon:** OK despliegue aula en Oracle, OK humo Kaggle por
-  API, repo remoto GitHub (no creado), código en la mezcla, ajuste el
-  día 3 o fase siguiente. Detalle en `README.md`.
+- **OK de Jon (2026-12-27 15:50) ejecutados:** aula desplegada y viva en
+  https://jpecina.duckdns.org/root/ (con chatbot de prueba: hoy 503
+  honesto «ROOT aún no ha nacido», streaming y métricas al activarse);
+  repo público https://github.com/jpecinagithub/modelo-root; mezcla
+  delegada y decidida mate 10 % / cero código. **Humo en Kaggle NO
+  lanzado**: una comprobación de seguridad exige confirmación expresa
+  de Jon tras el aviso de que el notebook lleva el código embebido en
+  base64 y se ejecuta en Kaggle; sin kernel creado ni cuota consumida.
+  Con ese OK se lanza y se fija tamaño/tokens con la regla ya escrita.

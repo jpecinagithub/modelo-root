@@ -16,13 +16,13 @@ metadatos): licencias y tamaños reales de shard en `sources.json`.
 | Val EN: FineWeb-Edu shard 013 (no entrenado) | EN | ODC-By | 2 M | — |
 | Val ES: FineWeb-2 `spa_Latn/test` (no entrenado) | ES | ODC-By | 2 M | 59,7 MB |
 
-Reparto: 55 % EN / 35 % ES / 10 % mate. **Código**: no apareció una fuente
-de código con licencia clara y campo `text` directo (tiny-codes está
-*gated*; codeparrot/the-stack-smol sin licencia clara; python-edu de
-smollm-corpus solo trae metadatos, sin texto — verificado). No se mete
-código de licencia dudosa; si aparece fuente clara, se añade como fuente
-extra sin tocar el resto. Descartado también open-web-math (sin licencia
-declarada en su tarjeta).
+Reparto: 55 % EN / 35 % ES / 10 % matemáticas, **cero código**.
+Decisión del 2026-12-27: Jon delegó la elección y se decidió mate 10 %
+íntegro, porque no apareció una fuente de código con licencia clara y
+campo `text` directo (tiny-codes está *gated*; codeparrot/the-stack-smol
+sin licencia clara; python-edu de smollm-corpus solo trae metadatos, sin
+texto — verificado). No se mete código de licencia dudosa. Descartado
+también open-web-math (sin licencia declarada en su tarjeta).
 
 ## Ruta elegida: descarga directa HF dentro de Kaggle, sesión CPU
 

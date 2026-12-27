@@ -121,6 +121,14 @@ configuración: 144.988.032 parámetros (embedding 29.360.128 = 20,3 % del total
 
 ## 2. Mezcla 55/35/10: números
 
+> **Decisión final de mezcla (2026-12-27):** Jon delegó la elección y se
+> decidió **10 % matemáticas y cero código**. Motivo: ninguna fuente de
+> código con licencia clara y texto directo pasó la verificación (§1.6);
+> no se mete código dudoso. La mezcla vigente es la de `data/sources.json`
+> (EN 1.650 M / ES 1.050 M / mate Cosmopedia 300 M en la opción de
+> 3.000 M); las tablas de opciones de abajo quedan como análisis previo.
+
+
 Reparto propuesto dentro de cada bloque (tokens contados ya con nuestro
 tokenizador al tokenizar; el parquet es lo que hay que leer en streaming o
 descargar, estimado con los ratios de §1):
@@ -134,7 +142,7 @@ descargar, estimado con los ratios de §1):
 | | Cosmopedia `web_samples_v2`+`stanford`+`openstax` | 150 M | ≈0,55 GB |
 | ES 35 % (1.050 M) | FineWeb-2 `spa_Latn` (porciones de 5–6 shards) | 850 M | ≈1,5 GB en streaming (1 shard entero = 4,85 GB) |
 | | Wikipedia ES `20231101.es` | 200 M | ≈0,45 GB (2 shards ≈0,54 GB) |
-| Mate/código 10 % (300 M) | OpenWebMath | 150 M | ≈0,28 GB |
+| Mate 10 % (300 M) | OpenWebMath (descartada: sin licencia) | — | — |
 | | Cosmopedia `auto_math_text`+`khanacademy` | 100 M | ≈0,3 GB |
 | | CodeParrot-clean filtrado permisivo | 50 M | ≈0,15 GB (muy estimado) |
 | **Total** | | **3.000 M** | **≈7,5 GB en streaming; ≈13–15 GB si se bajan shards enteros** |

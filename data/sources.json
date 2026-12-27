@@ -82,8 +82,8 @@
       ],
       "lang": "mix",
       "license": "apache-2.0",
-      "name": "mate_codigo",
-      "nota": "Mate (auto_math_text, shards 248 MB) + Khan Academy (49 MB). Código abierto con licencia clara y texto directo no apareció en la verificación: queda pendiente, no se mete código de licencia dudosa.",
+      "name": "mate",
+      "nota": "Mate (auto_math_text, shards 248 MB) + Khan Academy (49 MB). Decisión 2026-12-27 (delegada por Jon): el 10% íntegro a matemáticas y cero código, porque no apareció fuente de código con licencia clara y texto directo en la verificación; no se mete código de licencia dudosa.",
       "repo": "HuggingFaceTB/cosmopedia",
       "target_tokens": 300000000,
       "text_field": "text"

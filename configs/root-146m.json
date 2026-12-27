@@ -32,9 +32,9 @@
         "weight": 0.07
       },
       {
-        "file": "mate_codigo.bin",
+        "file": "mate.bin",
         "lang": "mix",
-        "name": "mate_codigo",
+        "name": "mate",
         "weight": 0.1
       }
     ],
