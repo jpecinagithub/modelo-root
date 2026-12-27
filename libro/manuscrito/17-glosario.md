@@ -1,0 +1,91 @@
+# Glosario
+
+Este glosario recoge, en lenguaje llano, los términos que han ido apareciendo en el libro. No pretende ser una definición académica, sino una ayuda rápida: si una palabra te suena a chino, búscala aquí y sigue leyendo.
+
+## Atención
+
+Mecanismo por el que el modelo decide a qué tokens anteriores debe hacer más caso al generar el siguiente. Es como cuando, en una frase, sabes qué palabra lejana es la que manda sobre la que viene ahora. Es la idea central del Transformer.
+
+## Checkpoint
+
+Copia de seguridad del modelo en un momento del entrenamiento, con todo lo necesario para continuar desde ahí. Permite reanudar sesiones interrumpidas y comparar cómo escribía el modelo en distintas etapas de su aprendizaje.
+
+## Contexto
+
+Cantidad de tokens que el modelo puede tener en cuenta a la vez al generar texto. En ROOT son 1.024 tokens: todo lo que quede fuera de esa ventana, el modelo ya no lo ve. Es su memoria a corto plazo.
+
+## Cuantización
+
+Guardar los parámetros del modelo con menos precisión, redondeando sus números, para que el fichero ocupe menos y se ejecute más rápido. Se pierde un poco de calidad a cambio de una gran ganancia en ligereza. Q8 y Q4 son niveles habituales de cuantización.
+
+## Descenso de gradiente
+
+Método con el que el modelo aprende: mide su error, calcula hacia dónde bajar para reducirlo y ajusta sus parámetros un pasito en esa dirección. Repetido millones de veces, convierte el balbuceo inicial en texto coherente.
+
+## Despliegue
+
+Poner el modelo a funcionar en un sitio accesible, como un servidor en internet, para que la gente pueda usarlo. Es el paso de «lo tengo en un fichero» a «está vivo y responde».
+
+## Embedding
+
+Lista de números que representa a cada token dentro del modelo. Los tokens con significados parecidos acaban teniendo listas parecidas. Es la forma en que el modelo convierte símbolos en algo con lo que puede calcular.
+
+## Entrenamiento
+
+Proceso en el que el modelo lee enormes cantidades de texto e intenta predecir cada token siguiente, corrigiéndose error a error. Al terminar, sus parámetros guardan lo aprendido. En ROOT se hace en tarjetas gráficas gratuitas de Kaggle, en sesiones reanudables.
+
+## GGUF
+
+Formato de fichero en el que viaja el modelo ya cuantizado, con sus parámetros, su arquitectura y su tokenizador empaquetados juntos. Es el formato habitual para ejecutar modelos en ordenadores normales con programas como llama.cpp.
+
+## Inferencia
+
+Usar el modelo ya entrenado para generar texto. Es lo contrario del entrenamiento: ya no aprende, solo responde. Cuando chateas con un modelo, estás haciendo inferencia.
+
+## llama.cpp
+
+Programa que ejecuta modelos en formato GGUF usando el procesador normal, sin necesidad de tarjeta gráfica. Es el «reproductor» del modelo, como el reproductor de música lo es de un MP3.
+
+## Parámetro
+
+Cada uno de los números ajustables del modelo. El entrenamiento los va moviendo poco a poco hasta que el conjunto escribe con sentido. ROOT tiene 144.988.032 parámetros, casi 145 millones.
+
+## Perceptrón
+
+La neurona artificial más sencilla: recibe entradas, las pondera y decide. Sirve para aprender tareas simples, pero no puede con el problema XOR, y por eso hacen falta redes con capas.
+
+## Pérdida
+
+Número que mide cuánto se equivoca el modelo al predecir el siguiente token. Cuanto más baja, mejor predice. Verla bajar durante el entrenamiento es la señal de que el aprendizaje avanza.
+
+## Q4 y Q8
+
+Niveles de cuantización. En Q8 cada parámetro ocupa aproximadamente un byte; en Q4, medio byte de media. Para ROOT se estiman unos 154 MB en Q8 y unos 90-100 MB en Q4.
+
+## Safetensors
+
+Formato en el que se guarda el modelo durante el entrenamiento, seguro y rápido de cargar. Al final se convierte a GGUF para servirlo en procesadores normales.
+
+## Sesión de humo
+
+Prueba corta previa al entrenamiento serio que comprueba que todo funciona y mide la velocidad real de la máquina. Con esa medida se decide si el plan de entrenamiento cabe en el tiempo y la cuota disponibles.
+
+## Temperatura
+
+Ajuste que controla cuánto se arriesga el modelo al elegir el siguiente token. Temperatura baja: respuestas seguras y repetitivas. Temperatura alta: más variedad y creatividad, pero también más disparates.
+
+## Token
+
+Trocito de texto con el que trabaja el modelo: puede ser una palabra entera, parte de una palabra, un signo o un número. El modelo no lee palabras como nosotros; lee tokens.
+
+## Tokenizador
+
+La tabla y las reglas que convierten texto en tokens, y tokens de nuevo en texto. El de ROOT tiene un vocabulario de 32.768 piezas posibles. Sin tokenizador, el modelo no sabría ni qué le estás diciendo.
+
+## Transformer
+
+La arquitectura de red neuronal que usan ROOT y casi todos los modelos de lenguaje actuales. Se basa en el mecanismo de atención y en apilar capas que refinan la información. ROOT tiene 12 capas.
+
+## XOR
+
+Problema clásico en el que la respuesta correcta es «uno u otro, pero no ambos». Un perceptrón solo no puede resolverlo, lo que demostró en su día que hacen falta redes con capas ocultas. En el aula puedes verlo fracasar en directo.
