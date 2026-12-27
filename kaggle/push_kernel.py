@@ -35,12 +35,20 @@ NOTEBOOKS = {
 
 
 def payload(nombre: str, kernel_sources: list[str],
-            dataset_sources: list[str]) -> dict:
+            dataset_sources: list[str], max_minutos: int = 0,
+            expect_resume: bool = False) -> dict:
     info = NOTEBOOKS[nombre]
     ruta = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                         "notebooks", f"{info['slug']}.ipynb")
     with open(ruta, encoding="utf-8") as f:
         texto = f.read()
+    if max_minutos:
+        texto = texto.replace("MAX_MINUTOS = 570",
+                              f"MAX_MINUTOS = {max_minutos}")
+    if expect_resume:
+        assert "ESPERA_CHECKPOINT = False" in texto
+        texto = texto.replace("ESPERA_CHECKPOINT = False",
+                              "ESPERA_CHECKPOINT = True")
     return {
         "slug": f"{USUARIO}/{info['slug']}",
         "newTitle": info["slug"],  # el título debe slugificar al slug
@@ -69,9 +77,15 @@ def main() -> int:
                     help="input: salida de otro notebook (usuario/slug)")
     ap.add_argument("--dataset-source", action="append", default=[],
                     help="input: dataset (usuario/slug)")
+    ap.add_argument("--max-minutes", type=int, default=0,
+                    help="sustituye MAX_MINUTOS en el notebook")
+    ap.add_argument("--expect-resume", action="store_true",
+                    help="aborta si no llega checkpoint anterior")
     args = ap.parse_args()
 
-    cuerpo = payload(args.notebook, args.kernel_source, args.dataset_source)
+    cuerpo = payload(args.notebook, args.kernel_source,
+                     args.dataset_source, args.max_minutes,
+                     args.expect_resume)
     resumen = {k: (f"<{len(v)} caracteres>" if k == "text" else v)
                for k, v in cuerpo.items()}
     print(json.dumps(resumen, indent=2, ensure_ascii=False))

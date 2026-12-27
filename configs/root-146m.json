@@ -65,12 +65,12 @@
     "keep_periodic": 1,
     "learning_rate": 0.0006,
     "log_every_steps": 10,
-    "micro_batch_size": 4,
+    "micro_batch_size": 8,
     "min_lr_ratio": 0.1,
     "seed": 20261227,
     "seq_len": 1024,
     "target_tokens": 3000000000,
-    "tokens_per_step": 524288,
+    "tokens_per_step": 262144,
     "warmup_steps": 200,
     "weight_decay": 0.1
   }

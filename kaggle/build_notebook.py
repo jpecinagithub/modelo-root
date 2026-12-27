@@ -224,34 +224,39 @@ for nombre in sorted(os.listdir("/kaggle/working/datos")):
     print(nombre, f"{os.path.getsize(ruta)/1e9:.2f} GB")
 '''
 
-CELDA_ENTRENAMIENTO = '''# --- Entrenamiento por sesiones: reanuda y entrena hasta el límite ---
+CELDA_ENTRENAMIENTO = '''# --- Entrenamiento en lote: reanuda y entrena hasta el límite ---
+# Configuración final (humo 2, 27-12-2026): micro=8 accum=16 (262.144
+# tokens/paso), ROOT_SDPA_REPEAT_KV=1, CE por trozos y torch.compile:
+# mediana medida 28.375 tok/s en 2xT4. Sesiones de 570 min (9,5 h): tres
+# sesiones cubren los 3.000 M tokens (~29,4 h GPU puras).
 import glob, json, os, shutil, subprocess, sys
-MAX_MINUTOS = 600          # < 12 h de sesión, con margen para guardar
-CONFIG = "root-146m.json"  # o root-111m.json si el humo lo pide
-# Datos: input adjunto (notebook de datos o dataset) o preparación al vuelo.
+MAX_MINUTOS = 570
+ESPERA_CHECKPOINT = False  # push_kernel.py --expect-resume lo pone a True
+CONFIG = "root-146m.json"
+# Datos SOLO como input adjunto (salida del notebook de datos): preparar
+# datos en la sesión GPU quemaría cuota; sin manifiesto se aborta en
+# segundos en vez de entrenar sin datos o desde cero por accidente.
 datos = None
 for manifiesto in glob.glob("/kaggle/input/**/manifest.json", recursive=True):
     datos = os.path.dirname(manifiesto)
     break
-if datos is None:
-    datos = "/kaggle/working/datos"
-    print("Sin datos adjuntos: preparando (quema tiempo de sesión GPU)...")
-    r = subprocess.run([sys.executable, f"{DESTINO}/data/prepare_data.py",
-                        "--out", datos])
-    assert r.returncode == 0
-print("Datos en", datos)
-# Checkpoint anterior: salida de la sesión previa adjunta como input.
+assert datos, "Sin datos adjuntos: adjunta jonpecia/modelo-root-datos"
+print("Datos en", datos, flush=True)
 salida = "/kaggle/working/salida"
 os.makedirs(salida, exist_ok=True)
 if not os.path.exists(f"{salida}/ckpt-last.pt"):
     for ckpt in glob.glob("/kaggle/input/**/ckpt-last.pt", recursive=True):
-        print("Copiando checkpoint anterior:", ckpt)
+        print("Copiando checkpoint anterior:", ckpt, flush=True)
         shutil.copy(ckpt, f"{salida}/ckpt-last.pt")
         for extra in ("metrics.jsonl", "ckpt-best.pt"):
             origen = os.path.join(os.path.dirname(ckpt), extra)
             if os.path.exists(origen):
                 shutil.copy(origen, f"{salida}/{extra}")
         break
+if ESPERA_CHECKPOINT:
+    assert os.path.exists(f"{salida}/ckpt-last.pt"), (
+        "Se esperaba checkpoint anterior y no aparece en /kaggle/input: "
+        "abortando sin quemar cuota ni entrenar desde cero")
 nproc = max(1, torch.cuda.device_count())
 tok = os.path.join(datos, "tokenizer.json")
 cmd = [sys.executable, "-m", "torch.distributed.run", "--standalone",
@@ -259,15 +264,21 @@ cmd = [sys.executable, "-m", "torch.distributed.run", "--standalone",
        "--config", f"{DESTINO}/configs/{CONFIG}",
        "--data-dir", datos, "--out-dir", salida,
        "--resume", "auto", "--max-minutes", str(MAX_MINUTOS),
+       "--micro-batch", "8", "--grad-accum", "16",
+       "--ce-chunk", "2048", "--compile",
        "--tokenizer", tok if os.path.exists(tok) else ""]
 print(" ".join(cmd), flush=True)
-r = subprocess.run(cmd)
-print("train.py terminó con código", r.returncode)
+env = dict(os.environ, ROOT_SDPA_REPEAT_KV="1",
+           PYTORCH_CUDA_ALLOC_CONF="expandable_segments:True",
+           PYTHONUNBUFFERED="1")
+r = subprocess.run(cmd, env=env)
+print("train.py terminó con código", r.returncode, flush=True)
 metricas = [json.loads(l) for l in open(f"{salida}/metrics.jsonl")]
 print("RESUMEN_SESION_JSON")
 print(json.dumps(metricas[-1], indent=2, ensure_ascii=False))
 for nombre in sorted(os.listdir(salida)):
     print(nombre, f"{os.path.getsize(os.path.join(salida, nombre))/1e9:.2f} GB")
+assert r.returncode == 0, "train.py falló: traceback en la salida"
 '''
 
 
