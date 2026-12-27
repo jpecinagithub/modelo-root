@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 from dataclasses import dataclass, fields
 
 import torch
@@ -130,6 +131,12 @@ class Attention(nn.Module):
         self.k_proj = nn.Linear(dim, self.num_kv_heads * self.head_dim, bias=False)
         self.v_proj = nn.Linear(dim, self.num_kv_heads * self.head_dim, bias=False)
         self.o_proj = nn.Linear(self.num_heads * self.head_dim, dim, bias=False)
+        # ROOT_SDPA_REPEAT_KV=1: repetir cabezas KV a mano antes de SDPA.
+        # Con enable_gqa algunos backends (mem-efficient en Turing) no
+        # aceptan la llamada y PyTorch cae al backend matemático, que
+        # materializa la matriz de atención (memoria y tiempo). Repetir
+        # es matemáticamente idéntico; se mide en el humo 2 (27-12-2026).
+        self.repetir_kv = os.environ.get("ROOT_SDPA_REPEAT_KV") == "1"
 
     def forward(self, x, cos, sin):
         lote, tiempo, _ = x.shape
@@ -138,8 +145,15 @@ class Attention(nn.Module):
         v = self.v_proj(x).view(lote, tiempo, self.num_kv_heads, self.head_dim)
         q, k, v = (t.transpose(1, 2) for t in (q, k, v))  # (lote, cabezas, t, d)
         q, k = apply_rope(q, k, cos, sin)
-        # SDPA con enable_gqa repite las cabezas KV sin materializar copias.
-        y = F.scaled_dot_product_attention(q, k, v, is_causal=True, enable_gqa=True)
+        if self.repetir_kv and self.num_kv_heads != self.num_heads:
+            rep = self.num_heads // self.num_kv_heads
+            k = k.repeat_interleave(rep, dim=1)
+            v = v.repeat_interleave(rep, dim=1)
+            y = F.scaled_dot_product_attention(q, k, v, is_causal=True)
+        else:
+            # SDPA con enable_gqa repite las cabezas KV sin materializar copias.
+            y = F.scaled_dot_product_attention(
+                q, k, v, is_causal=True, enable_gqa=True)
         y = y.transpose(1, 2).contiguous().view(lote, tiempo, -1)
         return self.o_proj(y)
 
@@ -219,10 +233,26 @@ class RootForCausalLM(nn.Module):
         if isinstance(module, (nn.Linear, nn.Embedding)):
             nn.init.normal_(module.weight, mean=0.0, std=0.02)
 
+    # >0: pérdida por trozos de N posiciones sin materializar los logits
+    # completos (micro×1024×32768) ni su copia fp32: ahorra ~1 GB en
+    # micro=4 y el doble en micro=8. Lo activa train.py con --ce-chunk.
+    ce_chunk = 0
+
     def forward(self, input_ids: torch.Tensor, targets: torch.Tensor | None = None):
         """Devuelve (logits, pérdida). La pérdida es entropía cruzada media
-        sobre todas las posiciones (los targets ya vienen desplazados)."""
+        sobre todas las posiciones (los targets ya vienen desplazados).
+        Con ce_chunk>0 y targets, logits vuelve None (no se materializa)."""
         hidden = self.model(input_ids)
+        if targets is not None and self.ce_chunk > 0:
+            plano = hidden.view(-1, hidden.size(-1))
+            destino = targets.view(-1)
+            total = plano.new_zeros((), dtype=torch.float32)
+            for i in range(0, plano.size(0), self.ce_chunk):
+                logits_trozo = self.lm_head(plano[i:i + self.ce_chunk])
+                total = total + F.cross_entropy(
+                    logits_trozo.float(), destino[i:i + self.ce_chunk],
+                    reduction="sum")
+            return None, total / destino.numel()
         logits = self.lm_head(hidden)
         loss = None
         if targets is not None:

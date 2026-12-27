@@ -75,6 +75,30 @@ def test_forward_backward():
           f"(azar ln(512)={np.log(512):.3f})")
 
 
+def test_ce_por_trozos_y_kv_repetido():
+    """Las palancas del humo 2 no cambian las matemáticas."""
+    cfg = RootConfig.from_dict(_config("smoke-cpu.json")["model"])
+    torch.manual_seed(3)
+    modelo = RootForCausalLM(cfg)
+    x = torch.randint(0, cfg.vocab_size, (2, 64))
+    _, perdida = modelo(x, x)
+    modelo.ce_chunk = 37  # trozo que no divide el total a propósito
+    logits, perdida_trozos = modelo(x, x)
+    assert logits is None
+    assert abs(perdida.item() - perdida_trozos.item()) < 1e-5, \
+        (perdida.item(), perdida_trozos.item())
+    perdida_trozos.backward()
+    assert modelo.lm_head.weight.grad is not None
+    modelo.ce_chunk = 0
+    for capa in modelo.model.layers:
+        capa.self_attn.repetir_kv = True
+    _, perdida_kv = modelo(x, x)
+    assert abs(perdida.item() - perdida_kv.item()) < 1e-5, \
+        (perdida.item(), perdida_kv.item())
+    print(f"  CE por trozos y KV repetido: pérdida {perdida.item():.4f} "
+          "idéntica en las tres vías")
+
+
 def _bins_sinteticos(directorio: str, cfg_full: dict, tokens=60_000):
     rng = np.random.default_rng(7)
     nombres = [s["file"] for s in cfg_full["data"]["mix"]] + [

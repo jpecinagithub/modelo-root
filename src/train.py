@@ -187,6 +187,14 @@ def main() -> int:
     ap.add_argument("--synthetic", action="store_true",
                     help="crea bins sintéticos si faltan (humo)")
     ap.add_argument("--synthetic-tokens", type=int, default=2_000_000)
+    ap.add_argument("--log-every-steps", type=int, default=0,
+                    help="0 = el de la config; el humo usa 1 para medir "
+                         "cada paso (con 10, el resumen solo veía el paso 10)")
+    ap.add_argument("--ce-chunk", type=int, default=0,
+                    help=">0: entropía cruzada por trozos de N posiciones, "
+                         "sin materializar los logits completos")
+    ap.add_argument("--compile", action="store_true",
+                    help="torch.compile sobre el módulo DDP (medir en humo)")
     args = ap.parse_args()
 
     with open(args.config, encoding="utf-8") as f:
@@ -230,7 +238,10 @@ def main() -> int:
         os.path.join(args.data_dir, cfg_full["data"]["val_en"]),
         seq_len, micro, cfg["eval_batches"])
 
+    if device.type == "cuda":
+        torch.backends.cudnn.benchmark = True
     modelo = RootForCausalLM(mcfg).to(device)
+    modelo.ce_chunk = args.ce_chunk
     if es_principal:
         print(f"Modelo ROOT: {modelo.num_parameters():,} parámetros, "
               f"dispositivo {device}, world={world}, "
@@ -277,6 +288,13 @@ def main() -> int:
 
     modelo_ddp = DDP(modelo, device_ids=[device.index]
                      if device.type == "cuda" else None) if ddp else modelo
+    if args.compile:
+        # Compilar el envoltorio: guardar() usa `modelo` (sin compilar),
+        # así el checkpoint no lleva prefijos _orig_mod y reanuda igual.
+        modelo_ddp = torch.compile(modelo_ddp)
+        if es_principal:
+            print("torch.compile activado (los primeros pasos compilan)",
+                  flush=True)
 
     signal.signal(signal.SIGTERM, _senal)
     signal.signal(signal.SIGINT, _senal)
@@ -341,7 +359,7 @@ def main() -> int:
             grupo["lr"] = lr
 
         t0 = time.time()
-        perdida_acum = 0.0
+        perdida_acum_t = None  # tensor: .item() por micro sincroniza la GPU
         optimizador.zero_grad(set_to_none=True)
         for micro_i in range(accum):
             x, y = mixer.get_batch(micro, seq_len, rank=rank, world_size=world)
@@ -354,7 +372,10 @@ def main() -> int:
                                     enabled=device.type == "cuda"):
                     _, loss = modelo_ddp(x, y)
                 scaler.scale(loss / accum).backward()
-            perdida_acum += loss.item() / accum
+            trozo = loss.detach() / accum
+            perdida_acum_t = trozo if perdida_acum_t is None \
+                else perdida_acum_t + trozo
+        perdida_acum = perdida_acum_t.item()
 
         scaler.unscale_(optimizador)
         grad_norm = torch.nn.utils.clip_grad_norm_(
@@ -384,7 +405,8 @@ def main() -> int:
         else:
             val_media = None
 
-        if paso % cfg["log_every_steps"] == 0 or es_eval:
+        if paso % (args.log_every_steps or cfg["log_every_steps"]) == 0 \
+                or es_eval:
             registrar({
                 "paso": paso, "tokens_vistos": tokens_vistos,
                 "perdida_train": round(perdida_acum, 4),

@@ -111,7 +111,10 @@ def lanzar(pasos, etiqueta):
            "--data-dir", "/kaggle/working/humo/datos",
            "--out-dir", "/kaggle/working/humo/salida",
            "--resume", "auto", "--max-steps", str(pasos),
-           "--micro-batch", "4", "--grad-accum", "32", "--synthetic"]
+           "--micro-batch", "4", "--grad-accum", "32", "--synthetic",
+           # Sin esto las métricas solo se registran cada 10 pasos y el
+           # resumen veía un único registro (paso 10) el 27-12-2026.
+           "--log-every-steps", "1"]
     print(etiqueta, " ".join(cmd), flush=True)
     t0 = time.time()
     env = dict(os.environ,
@@ -147,6 +150,63 @@ except Exception:
     print("=== ERROR EN EL HUMO: traceback completo ===", flush=True)
     traceback.print_exc()
     raise
+'''
+
+CELDA_HUMO2 = '''# --- Humo 2: ¿cuánto ritmo ganan las optimizaciones? (27-12-2026) ---
+# El humo 1 dio 10.921 tok/s con micro=4 accum=32 (MFU ~8 % en 2xT4).
+# Aquí se comparan variantes con los MISMOS 262.144 tokens/paso, cada una
+# en su subproceso y su carpeta; si una desborda memoria, se anota y se
+# sigue con la siguiente. Mediana de tokens/s de los pasos 6..10 (fuera
+# arranque y compilación). Objetivo: decidir tamaño con el mejor ritmo.
+import json, os, statistics, subprocess, sys, time, traceback
+VARIANTES = [
+  # nombre, micro, accum, pasos, env extra, args extra
+  ("base_micro4",        4, 32, 10, {}, []),
+  ("micro8",             8, 16, 10, {}, []),
+  ("micro8_kv",          8, 16, 10, {"ROOT_SDPA_REPEAT_KV": "1"}, []),
+  ("micro8_kv_ce",       8, 16, 10, {"ROOT_SDPA_REPEAT_KV": "1"},
+   ["--ce-chunk", "2048"]),
+  ("micro8_kv_ce_compile", 8, 16, 14, {"ROOT_SDPA_REPEAT_KV": "1"},
+   ["--ce-chunk", "2048", "--compile"]),
+]
+nproc = max(1, torch.cuda.device_count())
+print(f"[humo2] GPUs detectadas: {nproc}", flush=True)
+resultados = {}
+for nombre, micro, accum, pasos, env_extra, args_extra in VARIANTES:
+    salida = f"/kaggle/working/humo2/{nombre}"
+    os.makedirs(salida, exist_ok=True)
+    cmd = [sys.executable, "-m", "torch.distributed.run", "--standalone",
+           f"--nproc_per_node={nproc}",
+           f"{DESTINO}/src/train.py",
+           "--config", f"{DESTINO}/configs/root-146m.json",
+           "--data-dir", "/kaggle/working/humo/datos",
+           "--out-dir", salida,
+           "--resume", "none", "--max-steps", str(pasos),
+           "--micro-batch", str(micro), "--grad-accum", str(accum),
+           "--synthetic", "--log-every-steps", "1"] + args_extra
+    print(f"\\n=== [humo2] variante {nombre}: micro={micro} accum={accum} "
+          f"{env_extra} {args_extra} ===", flush=True)
+    env = dict(os.environ,
+               PYTORCH_CUDA_ALLOC_CONF="expandable_segments:True",
+               PYTHONUNBUFFERED="1", **env_extra)
+    t0 = time.time()
+    r = subprocess.run(cmd, env=env)
+    entrada = {"codigo": r.returncode, "segundos": round(time.time() - t0)}
+    ruta_metricas = f"{salida}/metrics.jsonl"
+    if r.returncode == 0 and os.path.exists(ruta_metricas):
+        metricas = [json.loads(l) for l in open(ruta_metricas)]
+        estables = [m["tokens_s"] for m in metricas if m["paso"] >= 6]
+        entrada["tokens_s_mediana_pasos6plus"] = (
+            int(statistics.median(estables)) if estables else None)
+        entrada["tokens_s_por_paso"] = [m["tokens_s"] for m in metricas]
+        entrada["perdida_ultima"] = metricas[-1]["perdida_train"]
+    else:
+        entrada["error"] = ("falló (mira la salida de arriba: OOM u otro); "
+                            "se sigue con la siguiente variante")
+    resultados[nombre] = entrada
+    print(f"[humo2] {nombre}: {entrada}", flush=True)
+print("\\nRESUMEN_HUMO2_JSON", flush=True)
+print(json.dumps(resultados, indent=2), flush=True)
 '''
 
 CELDA_DATOS = '''# --- Datos: tokenizador + bins uint16 desde Hugging Face (sesión CPU) ---
@@ -223,6 +283,15 @@ def main() -> int:
                      "reanudación. Objetivo: 15–30 min. Copia el bloque "
                      "`RESUMEN_HUMO_JSON` final de vuelta al coordinador."),
             celda_arranque(b64), celda_codigo(CELDA_HUMO)],
+        "modelo-root-humo2.ipynb": [
+            celda_md("# Modelo ROOT — medición de humo 2 (optimizaciones)\n\n"
+                     "El humo 1 dio 10.921 tok/s (micro=4). Esta sesión "
+                     "compara en una sola pasada: base micro=4, micro=8, "
+                     "micro=8 repitiendo cabezas KV, + entropía cruzada "
+                     "por trozos y + torch.compile. Mismos 262.144 "
+                     "tokens/paso. Copia el bloque `RESUMEN_HUMO2_JSON` "
+                     "final de vuelta al coordinador."),
+            celda_arranque(b64), celda_codigo(CELDA_HUMO2)],
         "modelo-root-datos.ipynb": [
             celda_md("# Modelo ROOT — preparación de datos (CPU)\n\nDescarga "
                      "de Hugging Face por row-groups, entrena el "
