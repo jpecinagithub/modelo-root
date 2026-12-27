@@ -1,8 +1,12 @@
 # Modelo ROOT — cadena de entrenamiento en lote (lista para lanzar)
 
-Estado: **preparada el 2026-12-27, NO lanzada**. Falta el OK expreso de Jon
-para la cadena con código embebido. Todo comando de lanzamiento lleva
-`--execute`; sin él, `push_kernel.py` es dry-run y no lanza nada.
+Estado: **LANZADA el 2026-12-27 ~20:04 CET** con el OK expreso de Jon
+(«Lanza la cadena en lote de Modelo ROOT con el código embebido… aunque
+esté fuera»). Sesión de datos CPU `jonpecia/modelo-root-datos` v1 en
+ejecución sin cola al lanzar. Vigilancia automática cada 30 min
+(cron `modelo-root-cadena`); estado vivo en `docs/estado-cadena.md`.
+Todo comando de lanzamiento lleva `--execute`; sin él, `push_kernel.py`
+es dry-run y no lanza nada.
 
 ## Configuración final (decidida con el humo 2)
 

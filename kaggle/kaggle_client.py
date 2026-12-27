@@ -46,19 +46,19 @@ def get(ruta: str, query: dict | None = None) -> dict:
         sys.path.insert(0, "/opt/muse/skills/custom-connector-setup/bin")
         from dynamic_credentials import (add_surrogate_to_request,
                                          read_json_response)
-        import urllib.request
+        import urllib.request as _urllib_request
 
-        class _SinRedirect(urllib.request.HTTPRedirectHandler):
+        class _SinRedirect(_urllib_request.HTTPRedirectHandler):
             def redirect_request(self, *args):
                 raise RuntimeError("redirect refused, verify the endpoint")
 
         qs = urllib.parse.urlencode(query or {})
-        req = urllib.request.Request(
+        req = _urllib_request.Request(
             "https://www.kaggle.com/api/v1/kernels/output?" + qs,
             headers={"Accept": "application/json"})
         add_surrogate_to_request(req, "custom.kaggle",
                                  allowed_hosts=["www.kaggle.com"])
-        with urllib.request.build_opener(_SinRedirect()).open(
+        with _urllib_request.build_opener(_SinRedirect()).open(
                 req, timeout=60) as resp:
             return read_json_response(resp)
     args = ["get", ruta]
