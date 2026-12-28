@@ -23,9 +23,10 @@ enero con el PC cerrado: todo en lote vía API, sin él.
 
 ## Fase actual
 
-- **Fase: GPU 2 en cola (lanzada 2026-12-28 08:35 CET, v2, con
-  `--expect-resume` + datos + propio notebook; `queued` confirmado por
-  API). GPU 1 completó sin errores.**
+- **Fase: GPU 2 en ejecución (lanzada 2026-12-28 08:35 CET, v2, con
+  `--expect-resume` + datos + propio notebook; `queued` al lanzar y
+  `running` confirmado por API el 2026-12-28 09:54 CET). GPU 1 completó
+  sin errores.**
 - Datos CPU `jonpecia/modelo-root-datos` v1: lanzado 20:04 CET, `complete`
   a las 21:45 CET (1 h 41 min), sin errores. Manifiesto verificado por API:
   2.866.196.009 tokens únicos de entrenamiento (EN 1.650.729.108 =
@@ -53,9 +54,11 @@ enero con el PC cerrado: todo en lote vía API, sin él.
   `chmod 644` (llegan 660 y el contenedor del aula no los lee; verificado
   2026-12-28).
 - GPU 2 v2 lanzada 2026-12-28 08:35 CET con `--expect-resume` y ambas
-  fuentes kernel (datos + entrenamiento v1); `queued` por API. Es la
-  primera prueba en vivo de la auto-referencia: si el checkpoint no
-  llega, aborta en segundos (error) y toca la reserva de cadena-lote.md.
+  fuentes kernel (datos + entrenamiento v1); `queued` al lanzar y
+  `running` confirmado por API el 2026-12-28 09:54 CET. Es la primera
+  prueba en vivo de la auto-referencia: si el checkpoint no llega, aborta
+  en segundos (error) y toca la reserva de cadena-lote.md; la reanudación
+  efectiva se confirmará con el log/métricas al completar.
 - Aritmética tras GPU 1: quedan 1.984 M tokens ≈ 18 h a 30.600 tok/s.
   Cuota semana: ~19,5 h restantes tras 9,5 consumidas → GPU 2 (9,5 h) +
   GPU 3 (~8,5 h) podrían cerrar esta semana si las colas son cortas;
@@ -73,7 +76,7 @@ enero con el PC cerrado: todo en lote vía API, sin él.
 |---|---|---|---|---|
 | Datos CPU | jonpecia/modelo-root-datos | 2026-12-27 20:04 CET | complete 21:45 CET | v1, sin cola; 2.866 M tokens únicos verificados |
 | GPU 1 (9,5 h) | jonpecia/modelo-root-entrenamiento | 2026-12-27 21:46 CET | complete 2026-12-28 ~07:17 CET | v1, desde cero; paso 3.877, 1.016 M tokens, val ES 3.4661 / EN 3.3751 |
-| GPU 2 (9,5 h) | jonpecia/modelo-root-entrenamiento | 2026-12-28 08:35 CET | queued | v2, `--expect-resume` + datos + propio notebook |
+| GPU 2 (9,5 h) | jonpecia/modelo-root-entrenamiento | 2026-12-28 08:35 CET | running (confirmado 09:54 CET) | v2, `--expect-resume` + datos + propio notebook |
 | GPU 3 (9,5–11 h) | jonpecia/modelo-root-entrenamiento | — | pendiente | `--expect-resume`; cierra 3.000 M o 4ª corta |
 
 ## Reglas de la vigilancia (conservadoras)
