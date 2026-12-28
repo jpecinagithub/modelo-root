@@ -23,8 +23,9 @@ enero con el PC cerrado: todo en lote vía API, sin él.
 
 ## Fase actual
 
-- **Fase: GPU 1 en ejecución (confirmado por API 2026-12-27 22:54 CET;
-  lanzada 21:46 CET, salió de la cola entre ambas comprobaciones).**
+- **Fase: GPU 2 en cola (lanzada 2026-12-28 08:35 CET, v2, con
+  `--expect-resume` + datos + propio notebook; `queued` confirmado por
+  API). GPU 1 completó sin errores.**
 - Datos CPU `jonpecia/modelo-root-datos` v1: lanzado 20:04 CET, `complete`
   a las 21:45 CET (1 h 41 min), sin errores. Manifiesto verificado por API:
   2.866.196.009 tokens únicos de entrenamiento (EN 1.650.729.108 =
@@ -39,21 +40,40 @@ enero con el PC cerrado: todo en lote vía API, sin él.
   3.000 M entrenados; el resto va ~1 época. Decisión: no repetir la sesión
   de datos por esto; queda registrado aquí y en el diario.
 - GPU 1 `jonpecia/modelo-root-entrenamiento` v1 lanzada 2026-12-27
-  21:46 CET (un solo push, tras confirmar por API que no existía ninguna
-  sesión de entrenamiento creada por el cron): estado `queued` al lanzar y
-  `running` confirmado por API a las 22:54 CET, sin mensaje de fallo.
-  No cancelar ni relanzar; esperar a que complete.
-- Siguiente paso al completar GPU 1: publicar métricas en el aula,
-  respaldar `ckpt-last.pt` fuera de Kaggle y lanzar GPU 2 con
-  `--expect-resume` + datos + propio notebook (ver docs/cadena-lote.md).
+  21:46 CET, `running` 22:54 CET, **`complete` confirmado por API el
+  2026-12-28 08:24 CET**, sin errores: paso 3.877/11.444,
+  1.016.332.288 tokens, ritmo real ~30.600 tok/s (mejor que los 28.375
+  del humo), mejor val 3.4206; última validación paso 3.800:
+  val_es 3.4661 / val_en 3.3751 (paso 100: 6.2961 / 6.2752). Curva real
+  publicada en el aula (38 puntos, verificada desde fuera vía
+  `/root/api/status` y `/root/api/metrics`). Respaldo
+  `respaldo-ckpt-s1.pt` (1.740.013.963 bytes) en `~/workspace/modelo-root/`
+  (ignorado por git, no subir). Diario ES/EN actualizado.
+  OJO permisos: tras scp de métricas a `/opt/modelo-root/data/` hay que
+  `chmod 644` (llegan 660 y el contenedor del aula no los lee; verificado
+  2026-12-28).
+- GPU 2 v2 lanzada 2026-12-28 08:35 CET con `--expect-resume` y ambas
+  fuentes kernel (datos + entrenamiento v1); `queued` por API. Es la
+  primera prueba en vivo de la auto-referencia: si el checkpoint no
+  llega, aborta en segundos (error) y toca la reserva de cadena-lote.md.
+- Aritmética tras GPU 1: quedan 1.984 M tokens ≈ 18 h a 30.600 tok/s.
+  Cuota semana: ~19,5 h restantes tras 9,5 consumidas → GPU 2 (9,5 h) +
+  GPU 3 (~8,5 h) podrían cerrar esta semana si las colas son cortas;
+  train.py para solo al llegar a 3.000 M. Si la cuota corta, relanzar
+  tras la renovación del 2 de enero 01:00 Madrid.
+- Siguiente paso al completar GPU 2: mismo ritual (métricas → aula con
+  chmod 644, respaldo `respaldo-ckpt-s2.pt`, diario, redespliegue,
+  estado, commit+push) y lanzar GPU 3 con `--expect-resume`
+  (`--max-minutes 660` solo si hace falta para cerrar; a este ritmo
+  bastan ~510 min, el defecto 570 sobra).
 
 ## Registro de sesiones
 
 | Sesión | Slug | Lanzada | Estado | Notas |
 |---|---|---|---|---|
 | Datos CPU | jonpecia/modelo-root-datos | 2026-12-27 20:04 CET | complete 21:45 CET | v1, sin cola; 2.866 M tokens únicos verificados |
-| GPU 1 (9,5 h) | jonpecia/modelo-root-entrenamiento | 2026-12-27 21:46 CET | running 22:54 CET | v1, desde cero, solo datos adjuntos |
-| GPU 2 (9,5 h) | jonpecia/modelo-root-entrenamiento | — | pendiente | `--expect-resume` + datos + propio notebook |
+| GPU 1 (9,5 h) | jonpecia/modelo-root-entrenamiento | 2026-12-27 21:46 CET | complete 2026-12-28 ~07:17 CET | v1, desde cero; paso 3.877, 1.016 M tokens, val ES 3.4661 / EN 3.3751 |
+| GPU 2 (9,5 h) | jonpecia/modelo-root-entrenamiento | 2026-12-28 08:35 CET | queued | v2, `--expect-resume` + datos + propio notebook |
 | GPU 3 (9,5–11 h) | jonpecia/modelo-root-entrenamiento | — | pendiente | `--expect-resume`; cierra 3.000 M o 4ª corta |
 
 ## Reglas de la vigilancia (conservadoras)
