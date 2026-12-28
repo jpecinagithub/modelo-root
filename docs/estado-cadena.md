@@ -23,10 +23,10 @@ enero con el PC cerrado: todo en lote vía API, sin él.
 
 ## Fase actual
 
-- **Fase: GPU 3 en cola (v3 lanzada 2026-12-28 19:16 CET con
-  `--expect-resume` + datos + propio notebook, `queued` confirmado por
-  API; es la sesión que cierra los 3.000 M). GPU 2 completó sin errores
-  el 2026-12-28 19:15 CET.**
+- **Fase: GPU 3 en ejecución (v3 lanzada 2026-12-28 19:16 CET con
+  `--expect-resume` + datos + propio notebook, `running` confirmado por
+  API el 2026-12-28 20:54 CET; es la sesión que cierra los 3.000 M).
+  GPU 2 completó sin errores el 2026-12-28 19:15 CET.**
 - Datos CPU `jonpecia/modelo-root-datos` v1: lanzado 20:04 CET, `complete`
   a las 21:45 CET (1 h 41 min), sin errores. Manifiesto verificado por API:
   2.866.196.009 tokens únicos de entrenamiento (EN 1.650.729.108 =
@@ -94,7 +94,7 @@ enero con el PC cerrado: todo en lote vía API, sin él.
 | Datos CPU | jonpecia/modelo-root-datos | 2026-12-27 20:04 CET | complete 21:45 CET | v1, sin cola; 2.866 M tokens únicos verificados |
 | GPU 1 (9,5 h) | jonpecia/modelo-root-entrenamiento | 2026-12-27 21:46 CET | complete 2026-12-28 ~07:17 CET | v1, desde cero; paso 3.877, 1.016 M tokens, val ES 3.4661 / EN 3.3751 |
 | GPU 2 (9,5 h) | jonpecia/modelo-root-entrenamiento | 2026-12-28 08:35 CET | complete 2026-12-28 19:15 CET | v2, reanudación exacta probada; cifras exactas en metrics copiado a GPU 3 |
-| GPU 3 (9,5 h) | jonpecia/modelo-root-entrenamiento | 2026-12-28 19:16 CET | queued (confirmado por API) | v3, `--expect-resume`; cierra los 3.000 M |
+| GPU 3 (9,5 h) | jonpecia/modelo-root-entrenamiento | 2026-12-28 19:16 CET | running (confirmado por API 20:54 CET) | v3, `--expect-resume`; cierra los 3.000 M |
 
 ## Reglas de la vigilancia (conservadoras)
 
