@@ -23,10 +23,10 @@ enero con el PC cerrado: todo en lote vía API, sin él.
 
 ## Fase actual
 
-- **Fase: GPU 2 en ejecución (lanzada 2026-12-28 08:35 CET, v2, con
-  `--expect-resume` + datos + propio notebook; `queued` al lanzar y
-  `running` confirmado por API el 2026-12-28 09:54 CET). GPU 1 completó
-  sin errores.**
+- **Fase: GPU 3 en cola (v3 lanzada 2026-12-28 19:16 CET con
+  `--expect-resume` + datos + propio notebook, `queued` confirmado por
+  API; es la sesión que cierra los 3.000 M). GPU 2 completó sin errores
+  el 2026-12-28 19:15 CET.**
 - Datos CPU `jonpecia/modelo-root-datos` v1: lanzado 20:04 CET, `complete`
   a las 21:45 CET (1 h 41 min), sin errores. Manifiesto verificado por API:
   2.866.196.009 tokens únicos de entrenamiento (EN 1.650.729.108 =
@@ -64,11 +64,28 @@ enero con el PC cerrado: todo en lote vía API, sin él.
   GPU 3 (~8,5 h) podrían cerrar esta semana si las colas son cortas;
   train.py para solo al llegar a 3.000 M. Si la cuota corta, relanzar
   tras la renovación del 2 de enero 01:00 Madrid.
-- Siguiente paso al completar GPU 2: mismo ritual (métricas → aula con
-  chmod 644, respaldo `respaldo-ckpt-s2.pt`, diario, redespliegue,
-  estado, commit+push) y lanzar GPU 3 con `--expect-resume`
-  (`--max-minutes 660` solo si hace falta para cerrar; a este ritmo
-  bastan ~510 min, el defecto 570 sobra).
+- GPU 2 v2 `complete` confirmado por API el 2026-12-28 19:15 CET, sin
+  errores: reanudación exacta del checkpoint de GPU 1 probada en vivo
+  (la auto-referencia funciona). GPU 3 v3 lanzada 19:16 CET con
+  `--expect-resume`, `queued` por API, sin duplicar (el cron aún no la
+  había lanzado). OJO lección: la API `/kernels/output` solo expone la
+  salida de la ÚLTIMA versión; al lanzar la v3, las métricas y el
+  checkpoint de la v2 dejaron de ser descargables por API (probado:
+  `kernelVersion`/`version` → 400). No se pierden: el notebook de la
+  GPU 3 copia `metrics.jsonl`, `ckpt-last.pt` y `ckpt-best.pt` de la
+  salida anterior a su propia salida, así que las cifras exactas de la
+  GPU 2 y el respaldo se recuperan al completar la GPU 3. Para el
+  futuro: descargar métricas y respaldo ANTES de lanzar la siguiente
+  sesión si la cola lo permite. Estimación GPU 2 (no medida): paso
+  ~7.700, ~2.020 M tokens acumulados; quedan ~980 M ≈ 8,9 h a
+  30.600 tok/s, dentro del defecto de 570 min (train.py para solo en
+  3.000 M). Cuota semana: ~19,5 h consumidas (humo ~0,5 + 9,5 + 9,5),
+  quedan ~10,5 h → la GPU 3 cabe esta semana con ~1,5 h de margen.
+- Siguiente paso al completar GPU 3: descargar métricas completas y
+  `ckpt-last.pt` final ANTES de lanzar nada más; publicar curva final
+  con `--finished` (chmod 644 tras scp), respaldo final fuera de
+  Kaggle, diario de cierre, estado, commit+push y desactivar el cron
+  `modelo-root-cadena`. Después: conversión GGUF + chat en Oracle.
 
 ## Registro de sesiones
 
@@ -76,8 +93,8 @@ enero con el PC cerrado: todo en lote vía API, sin él.
 |---|---|---|---|---|
 | Datos CPU | jonpecia/modelo-root-datos | 2026-12-27 20:04 CET | complete 21:45 CET | v1, sin cola; 2.866 M tokens únicos verificados |
 | GPU 1 (9,5 h) | jonpecia/modelo-root-entrenamiento | 2026-12-27 21:46 CET | complete 2026-12-28 ~07:17 CET | v1, desde cero; paso 3.877, 1.016 M tokens, val ES 3.4661 / EN 3.3751 |
-| GPU 2 (9,5 h) | jonpecia/modelo-root-entrenamiento | 2026-12-28 08:35 CET | running (confirmado 09:54 CET) | v2, `--expect-resume` + datos + propio notebook |
-| GPU 3 (9,5–11 h) | jonpecia/modelo-root-entrenamiento | — | pendiente | `--expect-resume`; cierra 3.000 M o 4ª corta |
+| GPU 2 (9,5 h) | jonpecia/modelo-root-entrenamiento | 2026-12-28 08:35 CET | complete 2026-12-28 19:15 CET | v2, reanudación exacta probada; cifras exactas en metrics copiado a GPU 3 |
+| GPU 3 (9,5 h) | jonpecia/modelo-root-entrenamiento | 2026-12-28 19:16 CET | queued (confirmado por API) | v3, `--expect-resume`; cierra los 3.000 M |
 
 ## Reglas de la vigilancia (conservadoras)
 
