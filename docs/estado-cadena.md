@@ -165,3 +165,28 @@ enero con el PC cerrado: todo en lote vía API, sin él.
 - Entrega el 30 de diciembre pase lo que pase: aula con curva real hasta
   donde llegue y, con ≥1 sesión completa, checkpoint intermedio en el
   chat etiquetado como modelo base en entrenamiento.
+
+## Despliegue en Oracle (2026-12-29, OK expreso de Jon 09:43 y 09:51 CET)
+
+- Checkpoint final convertido a GGUF Q8_0 (155.297.280 bytes, sha256
+  0f955ccd…f8) con `src/convert_gguf.py` (lector de lista blanca; se
+  corrigió para el OrderedDict con `_metadata` y el estado RNG numpy
+  del checkpoint real, marcadores inertes, nada ejecutado). Q4_K_M
+  imposible: 896/2.688 no son múltiplos de 256.
+- Servicio `root-llm` (llama.cpp oficial b13741 arm64 por digest) en
+  Oracle solo en 127.0.0.1:3971, 2 CPU / 1 GB, `restart: unless-stopped`,
+  GGUF en `/opt/modelo-root/models/` (fuera de GitHub). Aula recreada
+  con `ROOT_LLAMA_URL` por red interna de compose; cola de 1 y límites
+  por IP activos; inferencia no expuesta a internet.
+- `checkpoints.json` y `status.json` (fase `deployment`) publicados en
+  `/opt/modelo-root/data/` con chmod 644: paso 11.444,
+  2.999.975.936 tokens, ES 3,1707 / EN 3,1062, modelo base sin ajustar.
+- Verificado desde fuera: aula 200, `/root/api/status` con
+  `chat.available: true` e `instruction_tuned: false`, POST
+  `/root/api/chat` ES 105,7 tok/s y EN 109,2 tok/s (80 tokens, SSE),
+  RAM root-llm ~216 MiB tras generar. Conversión verificada contra
+  pasada numpy de referencia con los mismos pesos: top-5 idéntico en
+  prompt corto y largo. Calidad honesta: modelo base pequeño, texto
+  torpe con mezclas ES/EN y bucles; muestras reales en
+  `checkpoints.json`. Siguiente fase solo si Jon la pide: ajuste por
+  instrucciones.

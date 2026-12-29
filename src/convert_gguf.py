@@ -75,6 +75,36 @@ def _rebuild_meta_tensor_no_storage(*args, **kwargs):
     raise ValueError("tensor meta sin storage en el checkpoint")
 
 
+class _DictConAtributos(dict):
+    """OrderedDict de torch: dict normal pero admite __dict__ (BUILD).
+
+    El state_dict de PyTorch es un OrderedDict con atributo _metadata;
+    mapearlo a dict a secas rompe el BUILD del pickle. Esta subclase
+    solo guarda pares clave/valor y atributos inertes.
+    """
+
+
+class _Inerte:
+    """Marcador inerte para estado que no necesitamos (RNG de numpy).
+
+    Captura argumentos sin ejecutar nada del checkpoint; el conversor
+    solo usa model/config/step, así que estos objetos se descartan.
+    """
+
+    def __init__(self, *args, **kwargs):
+        self.args, self.kwargs = args, kwargs
+
+    def __call__(self, *args, **kwargs):
+        return _Inerte(*args, **kwargs)
+
+    def __setstate__(self, estado):
+        self.estado = estado
+
+
+def _inerte(*args, **kwargs):
+    return _Inerte(*args, **kwargs)
+
+
 class _UnpicklerSeguro(pickle.Unpickler):
     """Solo funciones conocidas de reconstrucción; el resto aborta."""
 
@@ -85,7 +115,14 @@ class _UnpicklerSeguro(pickle.Unpickler):
         ("torch._utils", "_rebuild_parameter_with_state"): _rebuild_parameter,
         ("torch._utils", "_rebuild_meta_tensor_no_storage"):
             _rebuild_meta_tensor_no_storage,
-        ("collections", "OrderedDict"): dict,
+        ("collections", "OrderedDict"): _DictConAtributos,
+        # Estado RNG / metadatos numpy: marcadores inertes, nunca se
+        # instancian clases reales ni se ejecuta código del fichero.
+        ("numpy", "dtype"): _inerte,
+        ("numpy", "ndarray"): _inerte,
+        ("numpy._core.multiarray", "_reconstruct"): _inerte,
+        ("numpy.core.multiarray", "_reconstruct"): _inerte,
+        ("_codecs", "encode"): _inerte,
     }
 
     def find_class(self, module, name):
