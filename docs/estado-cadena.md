@@ -23,10 +23,11 @@ enero con el PC cerrado: todo en lote vía API, sin él.
 
 ## Fase actual
 
-- **Fase: GPU 3 en ejecución (v3 lanzada 2026-12-28 19:16 CET con
-  `--expect-resume` + datos + propio notebook, `running` confirmado por
-  API el 2026-12-28 20:54 CET; es la sesión que cierra los 3.000 M).
-  GPU 2 completó sin errores el 2026-12-28 19:15 CET.**
+- **Fase: GPU 4 corta en cola (v4 lanzada 2026-12-29 06:33 CET con
+  `--expect-resume --max-minutes 180` + datos + propio notebook,
+  `queued` confirmado por API; cierra los 525 pasos que faltan).
+  GPU 3 completó sin errores en la madrugada del 2026-12-29 al llegar a
+  su límite de 9,5 h: paso 10.919/11.444, 2.862.350.336 tokens.**
 - Datos CPU `jonpecia/modelo-root-datos` v1: lanzado 20:04 CET, `complete`
   a las 21:45 CET (1 h 41 min), sin errores. Manifiesto verificado por API:
   2.866.196.009 tokens únicos de entrenamiento (EN 1.650.729.108 =
@@ -81,11 +82,31 @@ enero con el PC cerrado: todo en lote vía API, sin él.
   30.600 tok/s, dentro del defecto de 570 min (train.py para solo en
   3.000 M). Cuota semana: ~19,5 h consumidas (humo ~0,5 + 9,5 + 9,5),
   quedan ~10,5 h → la GPU 3 cabe esta semana con ~1,5 h de margen.
-- Siguiente paso al completar GPU 3: descargar métricas completas y
-  `ckpt-last.pt` final ANTES de lanzar nada más; publicar curva final
-  con `--finished` (chmod 644 tras scp), respaldo final fuera de
-  Kaggle, diario de cierre, estado, commit+push y desactivar el cron
-  `modelo-root-cadena`. Después: conversión GGUF + chat en Oracle.
+- GPU 3 v3 `complete` confirmado por API el 2026-12-29 06:24 CET, sin
+  errores (paró por max-minutes): paso 10.919/11.444,
+  2.862.350.336 tokens, mejor val 3.1424; última validación paso
+  10.900: val_es 3.1751 / val_en 3.1096. Cifras exactas GPU 2
+  recuperadas de las métricas copiadas: validación paso 7.200
+  val_es 3.2739 / val_en 3.1967. Curva real publicada en el aula
+  (109 puntos, verificada desde fuera vía `/root/api/status`,
+  `/root/api/metrics` y `/root/diario.json` con 17 entradas). Respaldo
+  `respaldo-ckpt-s3.pt` (1.740.014.091 bytes) descargado ANTES de
+  lanzar la GPU 4. Diario ES/EN actualizado y aula redesplegada.
+  OJO rsync: sincronizar web/, server/ y deploy/ cada uno a su
+  subdirectorio en /opt/modelo-root/ (el rsync agrupado a la raíz
+  aplanó contenidos y dejó /opt/modelo-root/data en 2770, aula en 502;
+  reparado con chmod 755 en data/ y 644 en sus ficheros).
+- Faltan 525 pasos = 137.625.600 tokens ≈ 1,3 h a ~29.000 tok/s.
+  Cuota semana: ~29 h consumidas estimadas (humo ~0,5 + 3×9,5) sobre
+  ~30 → la GPU 4 puede cortarse por cuota antes de cerrar; si pasa,
+  leer log, esperar renovación 2 de enero 01:00 Madrid y relanzar
+  reanudando del checkpoint de la v4 (guardado en cada validación).
+- Siguiente paso al completar GPU 4 (3.000 M): descargar métricas
+  completas y `ckpt-last.pt` final ANTES de lanzar nada más; publicar
+  curva final con `--finished` (chmod 644 tras scp), respaldo final
+  fuera de Kaggle, diario de cierre, estado, commit+push y desactivar
+  el cron `modelo-root-cadena`. Después: conversión GGUF + chat en
+  Oracle (coordinar con Jon).
 
 ## Registro de sesiones
 
@@ -94,7 +115,8 @@ enero con el PC cerrado: todo en lote vía API, sin él.
 | Datos CPU | jonpecia/modelo-root-datos | 2026-12-27 20:04 CET | complete 21:45 CET | v1, sin cola; 2.866 M tokens únicos verificados |
 | GPU 1 (9,5 h) | jonpecia/modelo-root-entrenamiento | 2026-12-27 21:46 CET | complete 2026-12-28 ~07:17 CET | v1, desde cero; paso 3.877, 1.016 M tokens, val ES 3.4661 / EN 3.3751 |
 | GPU 2 (9,5 h) | jonpecia/modelo-root-entrenamiento | 2026-12-28 08:35 CET | complete 2026-12-28 19:15 CET | v2, reanudación exacta probada; cifras exactas en metrics copiado a GPU 3 |
-| GPU 3 (9,5 h) | jonpecia/modelo-root-entrenamiento | 2026-12-28 19:16 CET | running (confirmado por API 20:54 CET) | v3, `--expect-resume`; cierra los 3.000 M |
+| GPU 3 (9,5 h) | jonpecia/modelo-root-entrenamiento | 2026-12-28 19:16 CET | complete 2026-12-29 madrugada (max-minutes) | v3, `--expect-resume`; paso 10.919, 2.862 M tokens, val ES 3.1751 / EN 3.1096 |
+| GPU 4 (corta, máx. 3 h) | jonpecia/modelo-root-entrenamiento | 2026-12-29 06:33 CET | queued (confirmado por API) | v4, `--expect-resume --max-minutes 180`; faltan 525 pasos ≈ 1,3 h; cuota justa |
 
 ## Reglas de la vigilancia (conservadoras)
 
