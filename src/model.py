@@ -252,7 +252,11 @@ class RootForCausalLM(nn.Module):
                 total = total + F.cross_entropy(
                     logits_trozo.float(), destino[i:i + self.ce_chunk],
                     reduction="sum")
-            return None, total / destino.numel()
+            # Con máscaras (SFT) la media es sobre los targets != -100,
+            # igual que F.cross_entropy en la rama normal; sin máscaras
+            # coincide con destino.numel() (preentrenamiento).
+            n_supervisados = int((destino != -100).sum().item())
+            return None, total / max(1, n_supervisados)
         logits = self.lm_head(hidden)
         loss = None
         if targets is not None:

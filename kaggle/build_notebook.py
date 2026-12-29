@@ -14,12 +14,28 @@ Notebooks generados en kaggle/notebooks/:
   modelo-root-humo.ipynb           GPU T4x2, 15-30 min, datos sintéticos
   modelo-root-datos.ipynb          CPU, prepara tokenizador + bins (~6 GB)
   modelo-root-entrenamiento.ipynb  GPU T4x2, sesión larga reanudable
+  modelo-root-sft-datos.ipynb      CPU, datos SFT OASST2+Aya (2ª cuenta)
+  modelo-root-sft.ipynb            GPU T4x2, ajuste por instrucciones
+
+SFT (2026-12-29, segunda cuenta de Kaggle): la segunda cuenta no tiene la
+salida de modelo-root-datos, así que el tokenizador DEFINITIVO
+(server/data/tokenizer.json, 2,3 MB) va embebido en ambos notebooks SFT
+(gzip+base64, ~0,54 MB) y se verifica por sha256 al extraer; si no
+coincide, la celda aborta. Interfaz usada tal cual:
+  python src/sft_data.py --out-dir DIR --tokenizer RUTA
+      -> sft_train.jsonl, sft_val.jsonl, manifest-sft.json
+  python src/train_sft.py --config configs/root-sft.json --data-dir DIR
+      --out-dir DIR --init-from CKPT_BASE --max-minutes N
+      --micro-batch 8 --grad-accum 4 --ce-chunk 2048 --compile
+      --tokenizer RUTA
 
 Uso: python kaggle/build_notebook.py
 """
 from __future__ import annotations
 
 import base64
+import gzip
+import hashlib
 import io
 import json
 import os
@@ -27,6 +43,12 @@ import zipfile
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SALIDA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "notebooks")
+
+# Tokenizador definitivo (docs/diagnostico-tokenizador.md): si el fichero
+# local no da este hash, no se genera ningún notebook SFT.
+TOKENIZADOR_RUTA = os.path.join(RAIZ, "server", "data", "tokenizer.json")
+TOKENIZADOR_SHA256 = ("5d93d51e179fb3f5a44bf7f2ea448ab59995103bbf318e83a"
+                      "906e303a0cb202c")
 
 
 def zip_codigo_b64() -> str:
@@ -39,6 +61,18 @@ def zip_codigo_b64() -> str:
                     z.write(os.path.join(base, nombre),
                             arcname=f"{carpeta}/{nombre}")
     return base64.b64encode(buf.getvalue()).decode()
+
+
+def tokenizador_b64() -> str:
+    """Tokenizador definitivo en gzip+base64, verificado por sha256."""
+    with open(TOKENIZADOR_RUTA, "rb") as f:
+        crudo = f.read()
+    sha = hashlib.sha256(crudo).hexdigest()
+    assert sha == TOKENIZADOR_SHA256, (
+        f"tokenizer.json local NO es el definitivo: sha256 {sha} != "
+        f"{TOKENIZADOR_SHA256}; no se generan notebooks SFT")
+    # mtime=0: gzip reproducible, el notebook no cambia entre builds.
+    return base64.b64encode(gzip.compress(crudo, 9, mtime=0)).decode()
 
 
 def celda_codigo(fuente: str) -> dict:
@@ -282,10 +316,235 @@ assert r.returncode == 0, "train.py falló: traceback en la salida"
 '''
 
 
+def celda_tokenizador(b64: str) -> dict:
+    trozos = "\n".join(f'    "{b64[i:i+100]}"'
+                       for i in range(0, len(b64), 100))
+    return celda_codigo(f'''# --- Tokenizador DEFINITIVO embebido (la 2ª cuenta no tiene la salida
+# de modelo-root-datos de jonpecia, así que viaja en el notebook) ---
+# server/data/tokenizer.json (2,3 MB) en gzip+base64; se verifica el
+# sha256 al extraer y se aborta si no coincide: entrenar con otro
+# tokenizador repetiría el error ya diagnosticado.
+import base64, gzip, hashlib, os
+TOKENIZADOR_B64 = (
+{trozos}
+)
+TOKENIZADOR_SHA256 = "{TOKENIZADOR_SHA256}"
+TOKENIZADOR = "/kaggle/working/tokenizer.json"
+_crudo = gzip.decompress(base64.b64decode(TOKENIZADOR_B64))
+_sha = hashlib.sha256(_crudo).hexdigest()
+assert _sha == TOKENIZADOR_SHA256, (
+    f"Tokenizador embebido corrupto: sha256 {{_sha}} != "
+    f"{{TOKENIZADOR_SHA256}}; abortando sin entrenar")
+with open(TOKENIZADOR, "wb") as _f:
+    _f.write(_crudo)
+print("Tokenizador definitivo en", TOKENIZADOR,
+      f"({{len(_crudo)/1e6:.2f}} MB, sha256 verificado)", flush=True)
+# sft_data.py descarga OASST2+Aya de Hugging Face: datasets suele venir
+# en la imagen de Kaggle; si no, se instala (sesión CPU o arranque GPU).
+try:
+    import datasets  # noqa: F401
+except ImportError:
+    import subprocess, sys
+    print("Instalando datasets", flush=True)
+    subprocess.check_call([sys.executable, "-m", "pip", "install", "-q",
+                           "datasets"])
+''')
+
+
+CELDA_SFT_DATOS = '''# --- Datos SFT: OASST2 + Aya filtrados e identidad ROOT (sesión CPU) ---
+# Deja en /kaggle/working/sft-datos: sft_train.jsonl, sft_val.jsonl y
+# manifest-sft.json (licencias y conteos por subconjunto). Sin GPU: no
+# quema cuota. Esta salida se adjunta como input al notebook modelo-root-sft
+# de la MISMA cuenta (kernel source USUARIO2/modelo-root-sft-datos).
+import json, os, subprocess, sys
+SALIDA_SFT_DATOS = "/kaggle/working/sft-datos"
+os.makedirs(SALIDA_SFT_DATOS, exist_ok=True)
+script = f"{DESTINO}/src/sft_data.py"
+assert os.path.exists(script), (
+    "El código embebido no trae src/sft_data.py: regenera el notebook "
+    "con kaggle/build_notebook.py tras terminar el código SFT")
+cmd = [sys.executable, script, "--out-dir", SALIDA_SFT_DATOS,
+       "--tokenizer", TOKENIZADOR]
+print(" ".join(cmd), flush=True)
+env = dict(os.environ, PYTHONUNBUFFERED="1")
+r = subprocess.run(cmd, env=env)
+assert r.returncode == 0, "sft_data.py falló: revisa la salida de arriba"
+for nombre in ("sft_train.jsonl", "sft_val.jsonl", "manifest-sft.json"):
+    ruta = os.path.join(SALIDA_SFT_DATOS, nombre)
+    assert os.path.exists(ruta), f"Falta {nombre} en la salida de datos SFT"
+manifiesto = json.load(open(os.path.join(SALIDA_SFT_DATOS,
+                                         "manifest-sft.json")))
+ficheros = {}
+for nombre in sorted(os.listdir(SALIDA_SFT_DATOS)):
+    ruta = os.path.join(SALIDA_SFT_DATOS, nombre)
+    if os.path.isfile(ruta):
+        ficheros[nombre] = os.path.getsize(ruta)
+        print(nombre, f"{os.path.getsize(ruta)/1e6:.2f} MB")
+print("RESUMEN_SFT_DATOS_JSON")
+print(json.dumps({"tokenizador_sha256": TOKENIZADOR_SHA256,
+                  "ficheros_bytes": ficheros,
+                  "manifiesto": manifiesto},
+                 indent=2, ensure_ascii=False))
+'''
+
+CELDA_SFT = '''# --- Ajuste por instrucciones (SFT) desde el checkpoint base ---
+# Entradas obligatorias en /kaggle/input, buscadas por nombre exacto:
+#   manifest-sft.json          datos (salida de modelo-root-sft-datos)
+#   ckpt-base.pt o ckpt-last.pt  checkpoint base (1,74 GB), p. ej. dataset
+#                              privado compartido jonpecia/modelo-root-ckpt-base
+# Si falta cualquiera, o hay candidatos ambiguos (contenido distinto con
+# el mismo nombre), aborta en segundos: NUNCA entrena desde cero.
+# Alternativa sin input: CKPT_BASE_URL (URL temporal firmada, la sustituye
+# push_kernel.py --ckpt-url en el lanzamiento; no se imprime nunca).
+import glob, hashlib, json, os, subprocess, sys, urllib.request
+MAX_MINUTOS = 180
+CKPT_BASE_URL = ""
+CKPT_BASE_SHA256 = ""
+SALIDA_SFT = "/kaggle/working/salida-sft"
+os.makedirs(SALIDA_SFT, exist_ok=True)
+
+
+def _sha256(ruta):
+    h = hashlib.sha256()
+    with open(ruta, "rb") as f:
+        for trozo in iter(lambda: f.read(8 * 1024 * 1024), b""):
+            h.update(trozo)
+    return h.hexdigest()
+
+
+def _unico(nombre, rutas):
+    """Un solo fichero con ese nombre en /kaggle/input, sin ambigüedad.
+
+    Kaggle puede montar la misma fuente por dos rutas; copias con el
+    mismo contenido cuentan como una. Contenidos distintos = abortar.
+    """
+    rutas = sorted(set(rutas))
+    if not rutas:
+        return None
+    if len(rutas) == 1:
+        return rutas[0]
+    hashes = {_sha256(r) for r in rutas}
+    assert len(hashes) == 1, (
+        f"Ambiguo: {len(rutas)} ficheros {nombre} con contenido "
+        f"distinto en /kaggle/input: {rutas}. Adjunta una sola fuente "
+        "de cada tipo y relanza.")
+    print(f"{nombre}: {len(rutas)} montajes idénticos, uso {rutas[0]}",
+          flush=True)
+    return rutas[0]
+
+
+# 1) Datos SFT (obligatorios).
+manifiesto_ruta = _unico(
+    "manifest-sft.json",
+    glob.glob("/kaggle/input/**/manifest-sft.json", recursive=True))
+assert manifiesto_ruta, (
+    "Sin datos SFT adjuntos: falta manifest-sft.json en /kaggle/input. "
+    "Adjunta la salida de modelo-root-sft-datos de esta cuenta como "
+    "kernel source. Abortando sin quemar cuota.")
+datos = os.path.dirname(manifiesto_ruta)
+for nombre in ("sft_train.jsonl", "sft_val.jsonl"):
+    assert os.path.exists(os.path.join(datos, nombre)), (
+        f"Datos SFT incompletos: falta {nombre} junto al manifiesto "
+        f"en {datos}")
+print("Datos SFT en", datos, flush=True)
+
+# 2) Checkpoint base (obligatorio; jamás desde cero).
+candidatos = (glob.glob("/kaggle/input/**/ckpt-base.pt", recursive=True)
+              + glob.glob("/kaggle/input/**/ckpt-last.pt", recursive=True))
+ckpt_base = _unico("ckpt-base.pt/ckpt-last.pt", candidatos)
+if ckpt_base is None and CKPT_BASE_URL:
+    destino = "/kaggle/working/ckpt-base.pt"
+    print("Descargando checkpoint base por URL temporal firmada "
+          "(la URL no se imprime)...", flush=True)
+    urllib.request.urlretrieve(CKPT_BASE_URL, destino)
+    ckpt_base = destino
+assert ckpt_base, (
+    "Sin checkpoint base: no hay ckpt-base.pt ni ckpt-last.pt en "
+    "/kaggle/input ni URL temporal. Adjunta el dataset privado "
+    "compartido con el checkpoint (ver "
+    "docs/transporte-ckpt-segunda-cuenta.md). Abortando: el SFT nunca "
+    "entrena desde cero.")
+ckpt_sha = _sha256(ckpt_base)
+if CKPT_BASE_SHA256:
+    assert ckpt_sha == CKPT_BASE_SHA256, (
+        f"Checkpoint base con sha256 inesperado: {ckpt_sha} != "
+        f"{CKPT_BASE_SHA256}; abortando")
+print("Checkpoint base:", ckpt_base,
+      f"({os.path.getsize(ckpt_base)/1e9:.2f} GB, sha256 {ckpt_sha})",
+      flush=True)
+
+# 3) Código SFT presente en el zip embebido.
+for rel in ("src/train_sft.py", "configs/root-sft.json"):
+    assert os.path.exists(os.path.join(DESTINO, rel)), (
+        f"El código embebido no trae {rel}: regenera el notebook con "
+        "kaggle/build_notebook.py tras terminar el código SFT")
+
+nproc = max(1, torch.cuda.device_count())
+cmd = [sys.executable, "-m", "torch.distributed.run", "--standalone",
+       f"--nproc_per_node={nproc}", f"{DESTINO}/src/train_sft.py",
+       "--config", f"{DESTINO}/configs/root-sft.json",
+       "--data-dir", datos, "--out-dir", SALIDA_SFT,
+       "--init-from", ckpt_base, "--max-minutes", str(MAX_MINUTOS),
+       "--micro-batch", "8", "--grad-accum", "4",
+       "--ce-chunk", "2048", "--compile",
+       "--tokenizer", TOKENIZADOR]
+print(" ".join(cmd), flush=True)
+env = dict(os.environ, ROOT_SDPA_REPEAT_KV="1",
+           PYTORCH_CUDA_ALLOC_CONF="expandable_segments:True",
+           PYTHONUNBUFFERED="1")
+r = subprocess.run(cmd, env=env)
+print("train_sft.py terminó con código", r.returncode, flush=True)
+
+# 4) Salida: métricas + checkpoint SFT quedan en /kaggle/working/salida-sft
+# (es la salida del notebook) y se resumen en JSON.
+ficheros = {}
+for raiz, _dirs, nombres in os.walk(SALIDA_SFT):
+    for nombre in sorted(nombres):
+        ruta = os.path.join(raiz, nombre)
+        ficheros[os.path.relpath(ruta, SALIDA_SFT)] = os.path.getsize(ruta)
+        print(os.path.relpath(ruta, SALIDA_SFT),
+              f"{os.path.getsize(ruta)/1e6:.2f} MB")
+ultima_metrica = None
+for nombre in sorted(ficheros):
+    if nombre.endswith(".jsonl"):
+        lineas = [l for l in open(os.path.join(SALIDA_SFT, nombre))
+                  if l.strip()]
+        if lineas:
+            try:
+                ultima_metrica = json.loads(lineas[-1])
+            except ValueError:
+                ultima_metrica = {"linea_cruda": lineas[-1][:500]}
+print("RESUMEN_SFT_JSON")
+print(json.dumps({
+    "codigo_salida": r.returncode,
+    "max_minutos": MAX_MINUTOS,
+    "datos": datos,
+    "ckpt_base": ckpt_base,
+    "ckpt_base_sha256": ckpt_sha,
+    "tokenizador_sha256": TOKENIZADOR_SHA256,
+    "salida": SALIDA_SFT,
+    "ficheros_bytes": ficheros,
+    "ultima_metrica": ultima_metrica,
+}, indent=2, ensure_ascii=False))
+assert r.returncode == 0, "train_sft.py falló: traceback en la salida"
+assert any(n.endswith(".pt") for n in ficheros), (
+    "train_sft.py terminó sin dejar checkpoint .pt en la salida")
+'''
+
+
 def main() -> int:
     os.makedirs(SALIDA, exist_ok=True)
     b64 = zip_codigo_b64()
     print(f"Código embebido: {len(b64)/1024:.0f} KB en base64")
+    tok_b64 = tokenizador_b64()
+    print(f"Tokenizador definitivo embebido (solo SFT): "
+          f"{len(tok_b64)/1024:.0f} KB en base64, sha256 verificado")
+    for rel in ("src/sft_data.py", "src/train_sft.py",
+                "configs/root-sft.json"):
+        if not os.path.exists(os.path.join(RAIZ, rel)):
+            print(f"AVISO: aún no existe {rel}; los notebooks SFT se "
+                  "generan igual pero abortarán en Kaggle hasta "
+                  "regenerarlos con ese fichero en el zip")
     libros = {
         "modelo-root-humo.ipynb": [
             celda_md("# Modelo ROOT — medición de humo\n\nEntrena el modelo "
@@ -320,6 +579,33 @@ def main() -> int:
                      "Adjunta como inputs: el notebook de datos y la "
                      "sesión de entrenamiento anterior."),
             celda_arranque(b64), celda_codigo(CELDA_ENTRENAMIENTO)],
+        "modelo-root-sft-datos.ipynb": [
+            celda_md("# Modelo ROOT — datos SFT (CPU, segunda cuenta)\n\n"
+                     "Descarga OASST2 + Aya de Hugging Face, filtra, añade "
+                     "la identidad ROOT y deja `sft_train.jsonl`, "
+                     "`sft_val.jsonl` y `manifest-sft.json` (licencias y "
+                     "conteos) en `/kaggle/working/sft-datos`. Sin GPU: "
+                     "no quema cuota. El tokenizador definitivo va "
+                     "embebido y verificado por sha256. Al terminar, "
+                     "esta salida se adjunta como input al notebook "
+                     "`modelo-root-sft` de la misma cuenta."),
+            celda_arranque(b64), celda_tokenizador(tok_b64),
+            celda_codigo(CELDA_SFT_DATOS)],
+        "modelo-root-sft.ipynb": [
+            celda_md("# Modelo ROOT — ajuste por instrucciones (SFT)\n\n"
+                     "GPU T4×2, `--max-minutes 180` por defecto. Inputs "
+                     "obligatorios en `/kaggle/input`: los datos SFT "
+                     "(`manifest-sft.json`, salida de "
+                     "`modelo-root-sft-datos` de esta cuenta) y el "
+                     "checkpoint base (`ckpt-base.pt` o `ckpt-last.pt`, "
+                     "1,74 GB; p. ej. el dataset privado compartido "
+                     "`jonpecia/modelo-root-ckpt-base`). Si falta "
+                     "cualquiera o hay ambigüedad, aborta en segundos: "
+                     "nunca entrena desde cero. Métricas y checkpoint "
+                     "SFT quedan en `/kaggle/working/salida-sft`, con "
+                     "resumen `RESUMEN_SFT_JSON` al final."),
+            celda_arranque(b64), celda_tokenizador(tok_b64),
+            celda_codigo(CELDA_SFT)],
     }
     for nombre, celdas in libros.items():
         ruta = os.path.join(SALIDA, nombre)
