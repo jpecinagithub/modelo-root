@@ -23,9 +23,10 @@ enero con el PC cerrado: todo en lote vía API, sin él.
 
 ## Fase actual
 
-- **Fase: GPU 4 corta en cola (v4 lanzada 2026-12-29 06:33 CET con
+- **Fase: GPU 4 corta en ejecución (v4 lanzada 2026-12-29 06:33 CET con
   `--expect-resume --max-minutes 180` + datos + propio notebook,
-  `queued` confirmado por API; cierra los 525 pasos que faltan).
+  `running` confirmado por API el 2026-12-29 07:24 CET; cierra los
+  525 pasos que faltan).
   GPU 3 completó sin errores en la madrugada del 2026-12-29 al llegar a
   su límite de 9,5 h: paso 10.919/11.444, 2.862.350.336 tokens.**
 - Datos CPU `jonpecia/modelo-root-datos` v1: lanzado 20:04 CET, `complete`
@@ -116,7 +117,7 @@ enero con el PC cerrado: todo en lote vía API, sin él.
 | GPU 1 (9,5 h) | jonpecia/modelo-root-entrenamiento | 2026-12-27 21:46 CET | complete 2026-12-28 ~07:17 CET | v1, desde cero; paso 3.877, 1.016 M tokens, val ES 3.4661 / EN 3.3751 |
 | GPU 2 (9,5 h) | jonpecia/modelo-root-entrenamiento | 2026-12-28 08:35 CET | complete 2026-12-28 19:15 CET | v2, reanudación exacta probada; cifras exactas en metrics copiado a GPU 3 |
 | GPU 3 (9,5 h) | jonpecia/modelo-root-entrenamiento | 2026-12-28 19:16 CET | complete 2026-12-29 madrugada (max-minutes) | v3, `--expect-resume`; paso 10.919, 2.862 M tokens, val ES 3.1751 / EN 3.1096 |
-| GPU 4 (corta, máx. 3 h) | jonpecia/modelo-root-entrenamiento | 2026-12-29 06:33 CET | queued (confirmado por API) | v4, `--expect-resume --max-minutes 180`; faltan 525 pasos ≈ 1,3 h; cuota justa |
+| GPU 4 (corta, máx. 3 h) | jonpecia/modelo-root-entrenamiento | 2026-12-29 06:33 CET | running (confirmado por API 07:24 CET) | v4, `--expect-resume --max-minutes 180`; faltan 525 pasos ≈ 1,3 h; cuota justa |
 
 ## Reglas de la vigilancia (conservadoras)
 
