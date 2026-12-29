@@ -23,12 +23,14 @@ enero con el PC cerrado: todo en lote vía API, sin él.
 
 ## Fase actual
 
-- **Fase: GPU 4 corta en ejecución (v4 lanzada 2026-12-29 06:33 CET con
-  `--expect-resume --max-minutes 180` + datos + propio notebook,
-  `running` confirmado por API el 2026-12-29 07:24 CET; cierra los
-  525 pasos que faltan).
-  GPU 3 completó sin errores en la madrugada del 2026-12-29 al llegar a
-  su límite de 9,5 h: paso 10.919/11.444, 2.862.350.336 tokens.**
+- **Fase: ENTRENAMIENTO COMPLETADO el 2026-12-29. La GPU 4 corta
+  (v4, lanzada 06:33 CET con `--expect-resume --max-minutes 180`)
+  cerró los 525 pasos que faltaban: paso 11.444/11.444,
+  2.999.975.936 tokens, validación final ES 3,1707 / EN 3,1062,
+  mejor val 3,1382. Curva final publicada en el aula con
+  `--finished` (115 puntos, verificada desde fuera). La vigilancia
+  automática se desactiva; siguiente fase (GGUF + despliegue en
+  Oracle + chat) se coordina con Jon.**
 - Datos CPU `jonpecia/modelo-root-datos` v1: lanzado 20:04 CET, `complete`
   a las 21:45 CET (1 h 41 min), sin errores. Manifiesto verificado por API:
   2.866.196.009 tokens únicos de entrenamiento (EN 1.650.729.108 =
@@ -102,12 +104,23 @@ enero con el PC cerrado: todo en lote vía API, sin él.
   ~30 → la GPU 4 puede cortarse por cuota antes de cerrar; si pasa,
   leer log, esperar renovación 2 de enero 01:00 Madrid y relanzar
   reanudando del checkpoint de la v4 (guardado en cada validación).
-- Siguiente paso al completar GPU 4 (3.000 M): descargar métricas
-  completas y `ckpt-last.pt` final ANTES de lanzar nada más; publicar
-  curva final con `--finished` (chmod 644 tras scp), respaldo final
-  fuera de Kaggle, diario de cierre, estado, commit+push y desactivar
-  el cron `modelo-root-cadena`. Después: conversión GGUF + chat en
-  Oracle (coordinar con Jon).
+- GPU 4 v4 `complete` confirmado por API el 2026-12-29 08:54 CET, sin
+  errores y sin corte de cuota: reanudó del checkpoint de la GPU 3 y
+  train.py paró solo al llegar al objetivo, paso 11.444/11.444,
+  2.999.975.936 tokens, pérdida train final 2,9007, validación final
+  paso 11.444: val_es 3,1707 / val_en 3,1062, mejor val 3,1382, ritmo
+  final 28.372 tok/s. Métricas completas descargadas y curva final
+  publicada en el aula con `--finished` (115 puntos, chmod 644 tras
+  scp, verificada desde fuera vía `/root/api/status` con
+  `training: finished` y `/root/api/metrics`). Diario de cierre ES/EN
+  (18 entradas) y aula redesplegada verificada desde fuera.
+  Respaldo final `respaldo-ckpt-final.pt` (1.740.014.091 bytes,
+  integridad zip verificada) fuera de Kaggle en
+  `~/workspace/modelo-root/` (ignorado por git, no subir).
+- Cadena cerrada: no lanzar más sesiones de entrenamiento. Siguiente
+  fase, a coordinar con Jon: conversión GGUF, despliegue cuantizado en
+  Oracle y chat del aula etiquetado con paso y pérdidas (modelo base,
+  sin ajustar a instrucciones; fase diseñada en `deploy/README.md`).
 
 ## Registro de sesiones
 
@@ -117,7 +130,7 @@ enero con el PC cerrado: todo en lote vía API, sin él.
 | GPU 1 (9,5 h) | jonpecia/modelo-root-entrenamiento | 2026-12-27 21:46 CET | complete 2026-12-28 ~07:17 CET | v1, desde cero; paso 3.877, 1.016 M tokens, val ES 3.4661 / EN 3.3751 |
 | GPU 2 (9,5 h) | jonpecia/modelo-root-entrenamiento | 2026-12-28 08:35 CET | complete 2026-12-28 19:15 CET | v2, reanudación exacta probada; cifras exactas en metrics copiado a GPU 3 |
 | GPU 3 (9,5 h) | jonpecia/modelo-root-entrenamiento | 2026-12-28 19:16 CET | complete 2026-12-29 madrugada (max-minutes) | v3, `--expect-resume`; paso 10.919, 2.862 M tokens, val ES 3.1751 / EN 3.1096 |
-| GPU 4 (corta, máx. 3 h) | jonpecia/modelo-root-entrenamiento | 2026-12-29 06:33 CET | running (confirmado por API 07:24 CET) | v4, `--expect-resume --max-minutes 180`; faltan 525 pasos ≈ 1,3 h; cuota justa |
+| GPU 4 (corta, máx. 3 h) | jonpecia/modelo-root-entrenamiento | 2026-12-29 06:33 CET | complete 2026-12-29 mañana (confirmado por API 08:54 CET) | v4, `--expect-resume --max-minutes 180`; paso 11.444/11.444, 2.999.975.936 tokens, val ES 3,1707 / EN 3,1062, mejor val 3,1382 — ENTRENAMIENTO TERMINADO |
 
 ## Reglas de la vigilancia (conservadoras)
 
