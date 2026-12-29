@@ -58,20 +58,28 @@ Esto también permite comprobar algo interesante: si el ajuste en un idioma mejo
 
 ## El chatbot de prueba del aula
 
-El aula de ROOT, en https://jpecina.duckdns.org/root/, ya está viva, con la curva real de entrenamiento publicada. El 29 de diciembre de 2026, Jon autorizó la conversión a GGUF, el despliegue en Oracle y la apertura del chat; ese trabajo está **en curso en paralelo** a esta actualización del libro. No es un producto comercial ni pretende competir con los grandes asistentes. Es un banco de pruebas: el sitio donde se verá, se tocará y se medirá cómo responde el modelo.
+El aula de ROOT, en https://jpecina.duckdns.org/root/, ya está viva, con la curva real de entrenamiento publicada. El 29 de diciembre de 2026, Jon autorizó la conversión a GGUF, el despliegue en Oracle y la apertura del chat, y ese mismo día el chat quedó abierto respondiendo de verdad. No es un producto comercial ni pretende competir con los grandes asistentes. Es un banco de pruebas: el sitio donde se ve, se toca y se mide cómo responde el modelo.
 
 Sus características están pensadas para enseñar, no para impresionar:
 
 - **Respuesta en streaming, token a token.** La idea es que las palabras vayan apareciendo una a una, tal como el modelo las genera. No hay truco: se verá el ritmo real de generación, con sus pausas. Es la diferencia entre ver una foto y ver la película.
-- **Métricas reales de velocidad, cuando se mida.** La velocidad esperada, entre 25 y 80 tokens por segundo, sigue siendo una estimación previa. Solo será un dato de verdad cuando se mida en el servidor Oracle tras el despliegue; en este capítulo no inventamos esa cifra.
+- **Métricas reales de velocidad, ya medidas.** La estimación previa era de 25 a 80 tokens por segundo; la medida real a través del chat público fue mejor: 105,7 tokens por segundo en español y 109,2 en inglés, con unos 216 MiB de RAM del servicio de inferencia.
 - **Historial en el navegador.** El diseño guarda la conversación en tu propio navegador, no en una cuenta ni en una base de datos del servidor. Es una decisión de privacidad y de sencillez: sin cuentas, sin registros, sin datos personales que custodiar.
-- **Cabecera honesta.** El chat debe etiquetarse con el paso y las pérdidas del modelo que responde: paso 11.444, validación ES 3,1707 y EN 3,1062, y debe decir que es el modelo base, sin ajustar a instrucciones. Nada de nombres misteriosos ni de disfrazarlo de asistente.
+- **Cabecera honesta.** El chat está etiquetado con el modelo que responde: modelo base, 2.999.975.936 tokens, validación ES 3,17 y EN 3,11, continúa texto y no está ajustado a instrucciones. Nada de nombres misteriosos ni de disfrazarlo de asistente.
 
 Y hay un detalle que resume la filosofía del proyecto. El 27 y el 28 de diciembre de 2026, mientras el entrenamiento estaba en marcha, el chat mostraba un mensaje que decía, en esencia: **«ROOT aún no ha nacido»**.
 
 Entonces era verdad en el sentido importante: todavía no había un modelo terminado que pudiera responder. Un chatbot que fingiera responder con un modelo inexistente, o que disfrazara otro modelo como si fuera ROOT, habría sido una mentira. En su lugar, la página decía la verdad y esperaba.
 
-Ahora el *checkpoint* final sí existe. Cuando el despliegue termine y el chat se abra, responderá ROOT de verdad, aunque responda como modelo base y a veces no obedezca. Responder mal de verdad enseña más que responder bien de mentira. Las respuestas reales y la velocidad medida quedarán para una actualización menor, cuando existan.
+Ahora el *checkpoint* final existe, el despliegue terminó y el chat responde ROOT de verdad, como modelo base que a veces no obedece. Responder mal de verdad enseña más que responder bien de mentira.
+
+Y respondió mal, tal cual. Sus primeras continuaciones reales, el 29 de diciembre de 2026, fueron fragmentos como estos:
+
+> En español: «La raíz del, un memory, un vur, c vur…»
+
+> En inglés: «a,ro, c, d, e, f,et,un, gra…»
+
+Fíjate en lo que se ve ahí: mezcla de español e inglés, palabras inventadas y bucles de repetición. No es un fallo del despliegue —la conversión se verificó contra una pasada independiente con los mismos pesos y los cinco tokens más probables coincidieron—; es lo que cabe esperar de un modelo base de 144.988.032 parámetros sin ajuste por instrucciones. Continúa texto como puede, no conversa como un asistente. Contarlo así, sin maquillar, también es parte del proyecto.
 
 ## Los límites: lo que ROOT no será
 
@@ -110,11 +118,11 @@ Si lo miras en conjunto, el viaje de ROOT tiene tres grandes momentos:
 
 1. **El entrenamiento base**, ya terminado el 29 de diciembre de 2026 con 2.999.975.936 tokens en la cocina prestada de Kaggle, donde aprendió el idioma.
 2. **El ajuste por instrucciones**, con miles de ejemplos en español e inglés, donde un modelo puede aprender los modales de asistente. ROOT todavía no ha pasado por este paso.
-3. **El despliegue**, en el servidor humilde de Oracle, autorizado el 29 de diciembre y en curso, para poder hablar con el modelo base desde el aula con su etiqueta honesta.
+3. **El despliegue**, en el servidor humilde de Oracle, autorizado y completado el 29 de diciembre, para poder hablar con el modelo base desde el aula con su etiqueta honesta.
 
 Cada momento tiene su herramienta de comprobación: la pérdida y la validación en el primero —ES 3,1707 y EN 3,1062 al final—, la batería fija si algún día se hace el segundo, y la cabecera honesta con paso y pérdidas en el tercero.
 
-Este capítulo ya puede contar un resultado real: el entrenamiento terminó y el *checkpoint* final está respaldado fuera de Kaggle. Lo que todavía no cuenta, porque aún no se ha medido en el despliegue, es cómo responde el chat ni a qué velocidad. Ese hueco se rellenará con una actualización menor cuando haya datos, no con imaginación.
+Este capítulo ya cuenta resultados reales completos: el entrenamiento terminó, el *checkpoint* final está respaldado fuera de Kaggle, el chat responde en CPU a 105,7 tokens por segundo en español y 109,2 en inglés, y sus primeras respuestas fueron torpes, como corresponde a un modelo base pequeño. El ajuste por instrucciones queda como fase siguiente solo si Jon lo pide.
 
 ## Lo que debes recordar de este capítulo
 
@@ -123,6 +131,6 @@ Este capítulo ya puede contar un resultado real: el entrenamiento terminó y el
 - También enseña el formato de conversación y, muy importante, cuándo parar.
 - El entrenamiento terminó el 29 de diciembre de 2026: paso 11.444/11.444, validación ES 3,1707 / EN 3,1062.
 - ROOT es un modelo base bilingüe, sin ajustar a instrucciones: continúa texto y puede no obedecer.
-- El despliegue GGUF en Oracle y la apertura del chat están autorizados y en curso; el chat debe etiquetarse con paso y pérdidas.
+- El despliegue GGUF en Oracle y la apertura del chat se completaron el 29 de diciembre de 2026; el chat está etiquetado como modelo base con tokens y pérdidas.
 - ROOT puede inventar hechos, razonar mal en problemas largos y no es un asistente fiable. Es un instrumento para aprender.
 - Si algún día se hace el ajuste, su mejora deberá medirse con una batería fija de preguntas en español e inglés, antes y después.

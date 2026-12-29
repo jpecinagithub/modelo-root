@@ -37,13 +37,13 @@ En el mundo de los modelos pequeños hay una forma muy extendida de nombrar esto
 - **Q8** significa, a grandes rasgos, guardar cada parámetro usando 8 bits. Un bit es la unidad más pequeña de información: un interruptor que puede estar encendido o apagado. Ocho bits forman un byte. Es decir, en Q8 cada parámetro ocupa aproximadamente 1 byte, la mitad que en el formato de entrenamiento.
 - **Q4** significa guardar cada parámetro usando, de media, unos 4 bits. Es decir, medio byte. La cuarta parte del tamaño original.
 
-Hagamos las cuentas para ROOT, y fíjate en que digo *estimado*: son cifras calculadas a partir del número de parámetros, no medidas todavía sobre el fichero GGUF final. El *checkpoint* final ya existe, y su conversión a GGUF fue autorizada por Jon el 29 de diciembre de 2026 y está en curso en paralelo; cuando el fichero exista, se medirá su tamaño real y podrá anotarse en una actualización menor.
+Hagamos las cuentas para ROOT. Al principio fueron estimaciones calculadas a partir del número de parámetros; el 29 de diciembre de 2026 Jon autorizó abrir el *checkpoint* final y convertirlo a GGUF, y ya hay tamaño real medido: el fichero Q8_0 ocupa 155.297.280 bytes, con 110 tensores, del paso 11.444. La estimación de unos 154 MB se quedó muy cerca.
 
 | Formato | Bytes por parámetro (aprox.) | Tamaño estimado de ROOT |
 |---|---|---|
 | Entrenamiento (precisión alta) | 2 | ~290 MB |
 | Q8_0 | 1 | ~154 MB |
-| Q4_K_M | 0,5 | ~90-100 MB |
+| Q4_K_M | 0,5 | ~90-100 MB estimados, pero imposible en ROOT: su dimensión 896 no es múltiplo de 256 |
 
 ¿Por qué Q8 da unos 154 MB y no exactamente 145? Porque el fichero no contiene solo los parámetros: también guarda información sobre la arquitectura —cuántas capas tiene, cómo se llama cada pieza— y algunos datos que se mantienen con más precisión por seguridad. Lo mismo explica que Q4 no sea exactamente la mitad de Q8.
 
@@ -60,7 +60,7 @@ La experiencia acumulada con modelos de todos los tamaños dice algo muy tranqui
 
 A cambio, la ganancia es enorme: el fichero ocupa la mitad o la cuarta parte, se carga antes, cabe en memorias pequeñas y, sobre todo, **escribe mucho más rápido** en un procesador normal.
 
-Para ROOT, el plan de conversión contempla esas dos referencias: Q8_0 como versión fiel y tranquila, y Q4_K_M como versión ligera, para cuando interese la máxima velocidad o el mínimo consumo. Todavía no afirmamos aquí que un fichero concreto ya esté medido ni publicado. La comparación útil, cuando se haga, deberá usar el modelo final ya entrenado y etiquetarse con medidas reales —tamaño, memoria y velocidad—, no con estas estimaciones.
+Para ROOT, la conversión real eligió Q8_0 como versión fiel y tranquila. La versión ligera Q4_K_M resultó imposible: los bloques de ese formato exigen dimensiones múltiplo de 256, y la dimensión de ROOT es 896, que no lo es. Es una lección bonita de este proyecto: una decisión de arquitectura tomada al principio —896— cierra una puerta de cuantización al final. No pasa nada grave: el Q8_0 real ocupa 155.297.280 bytes, casi sin pérdida, y en el servidor la diferencia de tamaño es irrelevante.
 
 ## GGUF: la caja donde viaja el modelo
 
@@ -79,16 +79,18 @@ Todo en un solo fichero. Lo copias a otro ordenador y funciona. No hay que insta
 
 Durante el entrenamiento, un modelo se guarda en *checkpoints*: copias con sus tablas de números —los *tensores*— y la información necesaria para reanudar o inspeccionar el aprendizaje. En el ecosistema habitual también verás el formato **safetensors**, cuyo nombre viene de *safe* —seguro— y *tensors* —tensores—: seguro de abrir, rápido de cargar y pensado para no ejecutar código escondido, que era un problema de formatos antiguos.
 
-Pero un *checkpoint* de entrenamiento está pensado para entrenar y para tarjetas gráficas. Para servir el modelo en un procesador normal, hay que convertirlo a GGUF. En ROOT esa conversión ya no es una idea futura sin materia prima: parte del *checkpoint* final real del paso 11.444, respaldado fuera de Kaggle, y está en curso tras la autorización del 29 de diciembre de 2026.
+Pero un *checkpoint* de entrenamiento está pensado para entrenar y para tarjetas gráficas. Para servir el modelo en un procesador normal, hay que convertirlo a GGUF. En ROOT esa conversión ya está hecha: partió del *checkpoint* final real del paso 11.444, respaldado fuera de Kaggle, tras la autorización expresa de Jon el 29 de diciembre de 2026 para abrirlo.
 
 El proceso, simplificado, es este:
 
 1. Se toma el *checkpoint* final.
 2. Una herramienta de conversión lee cada tabla de números.
-3. Aplica el redondeo elegido: Q8_0 o Q4_K_M.
+3. Aplica el redondeo elegido: en ROOT, Q8_0, porque Q4_K_M no cabe en su dimensión 896.
 4. Escribe el fichero GGUF con todo empaquetado.
 
-Es un paso mecánico que no requiere entrenar nada de nuevo. Como pasar una grabación de un formato de estudio a un MP3 para escucharla en el coche: la música es la misma, cambia el envase y el peso. Hasta que la conversión termine y se mida, los tamaños de este capítulo siguen siendo estimaciones etiquetadas como tales.
+Es un paso mecánico que no requiere entrenar nada de nuevo. Como pasar una grabación de un formato de estudio a un MP3 para escucharla en el coche: la música es la misma, cambia el envase y el peso.
+
+Aquí hubo además una lección de seguridad que merece contarse. Un *checkpoint* de PyTorch, en general, puede esconder código que se ejecutaría al cargarlo con las herramientas habituales. Por eso la conversión no se hizo a la ligera: Jon autorizó expresamente abrir el *checkpoint* final de ROOT, y se leyó con un lector propio de lista blanca que solo acepta los tensores y rechaza cualquier otra cosa; no se ejecutó nada del fichero. Después, la conversión se verificó contra una pasada independiente con los mismos pesos: los cinco tokens más probables coincidieron. Abrir ficheros con cuidado y comprobar el resultado: dos hábitos que valen para cualquier proyecto.
 
 ## llama.cpp: el reproductor
 
@@ -112,12 +114,12 @@ Un modelo grande, sin cuantizar, necesita una tarjeta gráfica porque sus parám
 ROOT juega en otra liga:
 
 - Es pequeño: casi 145 millones de parámetros, no miles de millones.
-- Cuantizado en Q4_K_M, su fichero estimado ronda los 90-100 MB; en Q8_0, unos 154 MB estimados.
-- Su memoria de trabajo estimada es de 300-500 MB.
+- Cuantizado en Q8_0, su fichero real ocupa 155.297.280 bytes; Q4_K_M es imposible porque su dimensión 896 no es múltiplo de 256.
+- Su memoria de trabajo medida tras generar fue de unos 216 MiB de RAM del servicio de inferencia.
 - Su contexto es de 1.024 tokens, suficiente para conversar y aprender, sin disparar los cálculos.
 
-Con esos números, un procesador normal de servidor puede recorrer el modelo entero muchas veces por segundo. La velocidad concreta la estimamos entre 25 y 80 tokens por segundo en el servidor de Jon, pero ojo: es una **estimación a medir**, no una promesa ni un resultado del despliegue en curso. Cuando se despliegue, se medirá el tamaño GGUF, la memoria RAM y la velocidad en CPU, y esos datos podrán sustituir a las estimaciones en una actualización menor. En el capítulo siguiente hablaremos de ese servidor y de cómo se comprobará.
+Con esos números, un procesador normal de servidor puede recorrer el modelo entero muchas veces por segundo. La estimación previa era de 25 a 80 tokens por segundo; la medida real, a través del chat público en el servidor de Jon, fue mejor: 105,7 tokens por segundo en español y 109,2 en inglés. En el capítulo siguiente hablaremos de ese servidor.
 
 Y eso, para un proyecto que quiere ser una raíz —un fundamento para aprender—, es exactamente lo que buscamos: que un modelo así pueda funcionar en hardware corriente, sin pedir permiso a nadie ni pagar una factura mensual.
 
-En el próximo capítulo veremos dónde vive el aula y dónde se está desplegando ROOT: un servidor gratuito en la nube, compartido con otros servicios, usando solo el procesador.
+En el próximo capítulo veremos dónde vive el aula y dónde quedó desplegado ROOT: un servidor gratuito en la nube, compartido con otros servicios, usando solo el procesador.

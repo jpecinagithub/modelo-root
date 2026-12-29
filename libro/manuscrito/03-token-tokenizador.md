@@ -102,7 +102,7 @@ Un número como `2026` podría ser un token único, si aparece con frecuencia, o
 
 Por eso, al diseñar el tokenizador y la mezcla de matemáticas, se presta atención a que los números se troceen de manera regular y predecible. Es como enseñar a un niño a leer cantidades: si cada número se presentara con una grafía distinta cada vez, aprender a sumar sería mucho más difícil.
 
-En el probador del aula puedes comprobarlo tú mismo: escribe cantidades de distinto tamaño, sumas sencillas y fechas, y mira cómo se parten. ROOT ya terminó de entrenar, el 29 de diciembre de 2026, y su despliegue para el chat está en curso. Cuando resuelva cuentas dentro del texto, parte de su acierto o de su torpeza vendrá de estas tijeras.
+En el probador del aula puedes comprobarlo tú mismo: escribe cantidades de distinto tamaño, sumas sencillas y fechas, y mira cómo se parten. ROOT terminó de entrenar y se desplegó para el chat el 29 de diciembre de 2026. Cuando resuelve cuentas dentro del texto, parte de su acierto o de su torpeza viene de estas tijeras.
 
 ## Lo que el token explica y lo que no
 

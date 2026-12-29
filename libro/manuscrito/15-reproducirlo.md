@@ -130,7 +130,7 @@ En ROOT, además, la cadena entera se lanzó **en lote**, con autorización expr
 
 Con el entrenamiento terminado y el *checkpoint* final a salvo fuera de Kaggle, llega el paso del capítulo 12: convertir a GGUF cuantizando en Q8 y en Q4.
 
-Comprueba los tamaños reales de tus ficheros y compáralos con las estimaciones. Para ROOT esperábamos unos 154 MB en Q8 y unos 90-100 MB en Q4; a fecha de este capítulo, 29 de diciembre de 2026, esa conversión y el despliegue en Oracle están en curso, así que todavía no hay tamaños ni velocidades reales que contar, y no te los voy a inventar. Si tu modelo es del mismo tamaño, tus cifras deberían parecerse a las estimaciones. Anota las tuyas en tu diario: son tus primeras medidas propias, no estimaciones de un libro.
+Comprueba los tamaños reales de tus ficheros y compáralos con las estimaciones. Para ROOT esperábamos unos 154 MB en Q8; el fichero real Q8_0 ocupó 155.297.280 bytes, con 110 tensores. El Q4_K_M de 90-100 MB estimados resultó imposible, porque la dimensión 896 no es múltiplo de 256: comprueba ese detalle en tu arquitectura antes de prometer un formato. La velocidad medida en CPU fue de 105,7 tokens por segundo en español y 109,2 en inglés, con unos 216 MiB de RAM. Anota las tuyas en tu diario: son tus primeras medidas propias, no estimaciones de un libro.
 
 Prueba ambas versiones con las mismas frases y juzga por ti mismo si notas diferencia. Esa comparación, hecha con tus ojos, vale más que cualquier tabla.
 

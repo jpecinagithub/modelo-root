@@ -40,7 +40,7 @@ Proceso en el que el modelo lee enormes cantidades de texto e intenta predecir c
 
 ## GGUF
 
-Formato de fichero en el que viaja el modelo ya cuantizado, con sus parámetros, su arquitectura y su tokenizador empaquetados juntos. Es el formato habitual para ejecutar modelos en ordenadores normales con programas como llama.cpp. En ROOT la conversión a GGUF y el despliegue en el servidor Oracle son la fase en curso tras cerrar el entrenamiento.
+Formato de fichero en el que viaja el modelo ya cuantizado, con sus parámetros, su arquitectura y su tokenizador empaquetados juntos. Es el formato habitual para ejecutar modelos en ordenadores normales con programas como llama.cpp. En ROOT el GGUF real es Q8_0, de 155.297.280 bytes y 110 tensores, desplegado en el servidor Oracle el 29 de diciembre de 2026.
 
 ## Inferencia
 
@@ -72,7 +72,7 @@ Número que mide cuánto se equivoca el modelo al predecir el siguiente token. C
 
 ## Q4 y Q8
 
-Niveles de cuantización. En Q8 cada parámetro ocupa aproximadamente un byte; en Q4, medio byte de media. Para ROOT se estiman unos 154 MB en Q8 y unos 90-100 MB en Q4.
+Niveles de cuantización. En Q8 cada parámetro ocupa aproximadamente un byte; en Q4, medio byte de media. El GGUF real de ROOT en Q8_0 ocupa 155.297.280 bytes; Q4_K_M es imposible porque su dimensión 896 no es múltiplo de 256.
 
 ## Safetensors
 

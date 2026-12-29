@@ -21,10 +21,10 @@ Esto importa mucho. Mucha gente cree que la inteligencia artificial moderna solo
 En nuestro caso, el plan era este, y así se ha cumplido en su primera mitad:
 
 - **Entrenamiento:** en la tarjeta gráfica gratuita de Kaggle, una plataforma que presta potencia de cálculo para aprender y experimentar, con dos tarjetas llamadas T4 y una cuota de unas 30 horas por semana. Ese entrenamiento **terminó el 29 de diciembre de 2026**: 11.444 pasos de 11.444 y 2.999.975.936 tokens leídos. Un token es un trozo de texto, como veremos en el capítulo 3.
-- **Despliegue:** en un servidor Oracle con procesador ARM de 4 núcleos. ARM es el tipo de procesador que llevan muchos móviles. Es decir: nada exótico. Diseñamos pensando en 16 gigabytes de memoria y 200 gigabytes de disco, que es un presupuesto modesto. A 29 de diciembre de 2026, ese despliegue está **en curso**.
+- **Despliegue:** en un servidor Oracle con procesador ARM de 4 núcleos. ARM es el tipo de procesador que llevan muchos móviles. Es decir: nada exótico. Diseñamos pensando en 16 gigabytes de memoria y 200 gigabytes de disco, que es un presupuesto modesto. Ese despliegue se completó el 29 de diciembre de 2026: ROOT responde en ese servidor solo con CPU, a más de 100 tokens por segundo medidos.
 - **Truco para que quepa:** el modelo se guardará «cuantizado». Cuantizar es como comprimir una foto sin que se note mucho: el archivo ocupa menos y el ordenador trabaja más ligero. Lo explicaremos con calma más adelante.
 
-La consecuencia práctica es enorme: el coste de mantener ROOT despierto para que cualquiera lo pruebe es muy bajo. No dependemos de pagar cada respuesta a una gran empresa. El modelo es nuestro y su despliegue en nuestro servidor está en curso.
+La consecuencia práctica es enorme: el coste de mantener ROOT despierto para que cualquiera lo pruebe es muy bajo. No dependemos de pagar cada respuesta a una gran empresa. El modelo es nuestro y ya está desplegado en nuestro servidor.
 
 ## Todo con recursos gratuitos
 
@@ -50,7 +50,7 @@ En esa página ya funcionaban la cabina de seguimiento, las lecciones, el probad
 
 **Esta actualización es del 29 de diciembre de 2026, y el panorama ha cambiado: el entrenamiento está terminado.** ROOT completó sus 11.444 pasos y leyó 2.999.975.936 tokens. Su examen final de validación —textos que nunca estudió, como explicaremos— dio un error de **3,1707 en español y 3,1062 en inglés**. En el paso 100 ese error era de 6,2961 y 6,2752, respectivamente: la bajada es la huella medible de que aprendió. La mejor nota combinada registrada fue 3,1382, y el aula muestra la curva completa del aprendizaje en 115 puntos.
 
-Lo que a 29 de diciembre sigue **en curso** es el despliegue en Oracle y la puesta en marcha del chat. Por eso este libro no inventa todavía ni la velocidad a la que responderá en el procesador corriente ni ejemplos de sus respuestas: cuando eso se mida, se contará medido.
+El 29 de diciembre se completó también el despliegue en Oracle y la puesta en marcha del chat. La velocidad medida a través del chat público fue de 105,7 tokens por segundo en español y 109,2 en inglés, con unos 216 MiB de memoria RAM del servicio de inferencia. Y las primeras respuestas reales se cuentan tal cual salieron, con su torpeza: un modelo base pequeño continúa texto, mezcla idiomas a veces y puede caer en bucles de repetición. Eso no es un fallo del despliegue; es ROOT al nacer.
 
 Contarlo así, con la fecha en cada afirmación, es la manera más honesta de narrar cómo se construye algo de verdad: con esperas, con medidas y con decisiones que se tomaron antes de saber si funcionarían.
 
@@ -63,7 +63,7 @@ La idea es sencilla: cada vez que expliquemos algo, podrás tocarlo. Si hablamos
 En el aula encontrarás, entre otras cosas:
 
 - **La cabina:** el panel que siguió el entrenamiento, con sus gráficas y sus números; hoy guarda su curva completa de 115 puntos.
-- **El chat:** el lugar donde hablarás con ROOT. A 29 de diciembre de 2026 su despliegue está en curso.
+- **El chat:** el lugar donde hablarás con ROOT. Desde el 29 de diciembre de 2026 responde de verdad, etiquetado como modelo base: 2.999.975.936 tokens, validación ES 3,17 / EN 3,11, continúa texto y no está ajustado a instrucciones.
 - **Las lecciones:** explicaciones cortas y ordenadas, pensadas para aprender paso a paso.
 - **El probador del tokenizador:** una herramienta para ver cómo se trocea cualquier texto que escribas.
 - **El explorador de arquitectura:** un recorrido visual por las piezas internas del modelo.

@@ -1,7 +1,8 @@
 # Ficha de publicación — «Modelo ROOT: mi primer LLM» (Amazon KDP)
 
 Preparada el 2026-12-27 y actualizada el 2026-12-29 con el entrenamiento
-terminado. La publicación la hace Jon desde su cuenta de autor de KDP; nadie
+terminado y, en actualización menor del mismo día, con el despliegue en
+Oracle ya medido y el chat abierto. La publicación la hace Jon desde su cuenta de autor de KDP; nadie
 más debe publicar por él.
 
 **Decisión de Jon (2026-12-27): SOLO edición Kindle. Nada de tapa blanda.**
@@ -24,8 +25,12 @@ parámetros, entrenado desde cero con 3.000 millones de tokens en la GPU
 gratuita de Kaggle. Y la cifra que lo resume todo: **las 30 horas gratuitas
 semanales de Kaggle dieron tiempo**. Mediciones, tres sesiones de 9,5 horas y
 una cuarta corta de 1,3 horas: en torno a las 30 horas del cupo semanal, sin
-pagar un euro de GPU. Después, el modelo se despliega en serio en la CPU de un
-servidor Oracle modesto.
+pagar un euro de GPU. Después, el modelo quedó desplegado en serio en la CPU de un
+servidor Oracle modesto: GGUF Q8_0 de 155.297.280 bytes, chat abierto a
+105,7 tokens por segundo en español y 109,2 en inglés, con unos 216 MiB de
+RAM, etiquetado con honestidad como modelo base sin ajustar a instrucciones
+—continúa texto, mezcla idiomas a veces y puede caer en bucles, y el libro
+cuenta sus primeras respuestas reales tal cual salieron—.
 
 Si no sabes lo que es un token, empiezas por el principio: qué es un token y un
 tokenizador, qué son los parámetros, cómo aprende una red desde el perceptrón
@@ -107,7 +112,12 @@ Europe/Madrid**. Hasta entonces, guardar el borrador si KDP lo permite.
   115 puntos incorporada como figura (datos en `datos-validacion.csv`).
 - Cuota gratuita de Kaggle: en torno a las ~30 h semanales, sin que ninguna sesión se cortara por cuota; las
   colas y la sesión de datos en CPU no consumen cuota GPU.
-- Hueco conocido: el despliegue en Oracle y la apertura del chat estaban en
-  curso al cerrar esta actualización. Cuando haya velocidad CPU y respuestas
-  reales medidas, una actualización menor del manuscrito en KDP puede
-  incorporarlas; KDP permite actualizar el interior ya publicado.
+- Despliegue cerrado el 2026-12-29 e incorporado en actualización menor:
+  GGUF Q8_0 de 155.297.280 bytes y 110 tensores (Q4_K_M imposible: la
+  dimensión 896 no es múltiplo de 256), llama.cpp en CPU solo en
+  127.0.0.1:3971 con 2 CPU, límite 1 GB, cola de 1 y límites por IP,
+  inferencia no expuesta a internet; velocidad medida por el chat público
+  ES 105,7 tok/s y EN 109,2 tok/s, RAM ~216 MiB; chat etiquetado como
+  modelo base (2.999.975.936 tokens, ES 3,17 / EN 3,11) con primeras
+  respuestas reales torpes contadas tal cual. Diario del aula: 19 entradas.
+  Ajuste por instrucciones: fase siguiente solo si Jon lo pide.

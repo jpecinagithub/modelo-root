@@ -113,9 +113,9 @@ Estas tres piezas son pequeñas, pero contienen las ideas madre de todo lo demá
 
 ## El chat
 
-Y, por supuesto, está el **chat**: la ventana para hablar con ROOT. El modelo ya está entrenado; el despliegue GGUF en Oracle y la apertura del chat fueron autorizados por Jon el 29 de diciembre de 2026 y están en curso en paralelo a esta actualización.
+Y, por supuesto, está el **chat**: la ventana para hablar con ROOT. El modelo está entrenado y desplegado; el despliegue GGUF en Oracle y la apertura del chat fueron autorizados por Jon el 29 de diciembre de 2026 y quedaron completados ese mismo día.
 
-Su funcionamiento previsto es el que ya conoces del capítulo anterior: escribes, tu petición entra en la cola de un usuario si hay alguien delante, y la respuesta aparece token a token, a la velocidad que el procesador permita —estimada entre 25 y 80 tokens por segundo, a medir al desplegar; aquí no inventamos la cifra real—.
+Su funcionamiento es el que ya conoces del capítulo anterior: escribes, tu petición entra en la cola de un usuario si hay alguien delante, y la respuesta aparece token a token, a 105,7 tokens por segundo en español y 109,2 en inglés según la medida real a través del chat público. La cabecera lo etiqueta como modelo base: 2.999.975.936 tokens, ES 3,17 / EN 3,11, continúa texto y no está ajustado a instrucciones; sus primeras respuestas fueron torpes, con mezclas y bucles, y así se cuentan.
 
 Conviene ajustar expectativas desde ya. ROOT es un modelo base bilingüe de 144.988.032 parámetros, entrenado con 2.999.975.936 tokens y **sin ajustar a instrucciones**: continúa texto y puede no obedecer. El chat debe etiquetarse con el paso 11.444 y las pérdidas de validación ES 3,1707 / EN 3,1062, para que sepas exactamente quién te responde. Es un modelo pequeño y honesto, pensado para aprender cómo funcionan estas cosas por dentro. No compite con los grandes modelos comerciales y no pretende hacerlo. Puede escribir texto razonable en español e inglés, cometer errores, inventar cosas con total seguridad de vez en cuando y perderse en tareas complejas. Todo eso, bien mirado, también es material de aprendizaje: ver dónde se rompe un modelo pequeño enseña muchísimo sobre cómo funcionan los grandes.
 
@@ -123,7 +123,7 @@ Cuando el chat se abra, será ROOT de verdad: ni un modelo ajeno disfrazado, ni 
 
 ## El diario de elaboración
 
-El aula incluye también un **diario de elaboración**: el registro fechado de cómo se ha ido construyendo el proyecto, con 18 entradas en español e inglés.
+El aula incluye también un **diario de elaboración**: el registro fechado de cómo se ha ido construyendo el proyecto, con 19 entradas en español e inglés.
 
 Decisiones tomadas y por qué. Problemas encontrados. Esperas, colas, cambios de plan y, al final, el cierre del entrenamiento el 29 de diciembre de 2026. Lo que en un proyecto comercial se escondería, aquí se publica, porque el proceso es parte del contenido educativo.
 

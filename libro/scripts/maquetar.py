@@ -33,8 +33,8 @@ FIG_POR_CAPITULO = {
     "05-arquitectura.md": [("aula-arquitectura.png", "El explorador de arquitectura del aula, con los números de ROOT en vivo.")],
     "06-datos-mezcla.md": [("fig-mezcla.png", "La mezcla bilingüe de ROOT y el porqué de cada parte.")],
     "09-entrenamiento.md": [("fig-curva-real.png", "La curva real de validación de ROOT: 115 mediciones en español e inglés hasta el paso 11.444. Datos en datos-validacion.csv."), ("fig-cuota-kaggle.png", "Consumo de la cuota gratuita semanal de Kaggle: en torno a las 30 horas, sin corte por cuota. Las colas y la sesión de datos en CPU no consumen cuota GPU.")],
-    "11-ajuste-chatbot.md": [("aula-chat.png", "El chat del aula. ROOT ya está entrenado; su despliegue en Oracle estaba en curso al cerrar esta actualización.")],
-    "12-cuantizacion.md": [("fig-cuantizacion.png", "Cuantizar reduce el tamaño del modelo de forma espectacular (estimaciones).")],
+    "11-ajuste-chatbot.md": [("aula-chat.png", "El chat del aula, abierto desde el 29 de diciembre de 2026 con ROOT respondiendo en CPU, etiquetado como modelo base.")],
+    "12-cuantizacion.md": [("fig-cuantizacion.png", "Cuantizar reduce el tamaño del modelo de forma espectacular. El GGUF real Q8_0 de ROOT ocupa 155.297.280 bytes.")],
     "14-aula-interactiva.md": [("aula-lecciones.png", "Las lecciones guiadas del aula, compañeras de este libro.")],
 }
 
@@ -204,8 +204,11 @@ def hacer_pdf():
                   "terminado: 11.444 pasos, 2.999.975.936 tokens y validación final ES 3,1707 / "
                   "EN 3,1062, dentro de las horas gratuitas semanales de Kaggle. El aula vive en "
                   "jpecina.duckdns.org/root/ y el código en github.com/jpecinagithub/modelo-root. "
-                  "El despliegue en Oracle estaba en curso al cerrar esta actualización; todo lo "
-                  "que el libro presenta como estimación está etiquetado como estimación.", estilos["legal"]),
+                  "Esta actualización menor, también del 29 de diciembre de 2026, cierra el "
+                  "despliegue en Oracle ya medido: GGUF Q8_0 de 155.297.280 bytes, chat abierto "
+                  "en CPU a 105,7 tokens por segundo en español y 109,2 en inglés, con unos "
+                  "216 MiB de RAM; todo lo que el libro presenta como estimación está "
+                  "etiquetado como estimación.", estilos["legal"]),
         Paragraph("Las capturas de pantalla son de la aplicación del propio proyecto. Los diagramas "
                   "son originales. Las fuentes de datos citadas pertenecen a sus respectivos "
                   "proyectos y se usan según sus licencias, explicadas en el capítulo 7.", estilos["legal"]),

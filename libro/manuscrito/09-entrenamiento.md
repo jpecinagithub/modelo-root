@@ -6,7 +6,7 @@ Entrenar el Modelo ROOT significa enseñarle, a base de ejemplos, a adivinar qu�
 
 Nada más que eso. Y nada menos que eso.
 
-El modelo lee un trozo de texto, intenta predecir la pieza siguiente, se equivoca, se le corrige un poco y vuelve a intentarlo con otro trozo. Repetido miles de millones de veces, ese juego sencillo de «adivina lo que sigue» acaba produciendo algo sorprendente: un sistema que escribe en español y en inglés y que continúa frases con sentido. Ponerlo a responder en un chat es el paso siguiente, que el 29 de diciembre de 2026 estaba en curso.
+El modelo lee un trozo de texto, intenta predecir la pieza siguiente, se equivoca, se le corrige un poco y vuelve a intentarlo con otro trozo. Repetido miles de millones de veces, ese juego sencillo de «adivina lo que sigue» acaba produciendo algo sorprendente: un sistema que escribe en español y en inglés y que continúa frases con sentido. Ponerlo a responder en un chat fue el paso siguiente, completado el 29 de diciembre de 2026.
 
 En este capítulo vamos a bajar a la cocina y mirar el proceso con calma. Sin fórmulas. Con números reales de ROOT y con comparaciones cotidianas.
 
@@ -198,7 +198,7 @@ Conviene cerrar el capítulo separando lo medido de lo que la pérdida no dice.
 
 Lo medido es esto: la validación en español bajó de 6,2961 en el paso 100 a 3,1707 en el paso final, y la de inglés, de 6,2752 a 3,1062. Las dos lenguas bajaron a la par, sin que una se quedara atrás, y la mejor nota combinada fue 3,1382. La pérdida de entrenamiento final fue 2,9007.
 
-Lo que eso **no** garantiza es que el modelo diga la verdad o sea útil como asistente. La pérdida mide si predice bien texto parecido al de entrenamiento; nada más. El 29 de diciembre de 2026, el chat y el despliegue en Oracle estaban en curso, así que este capítulo no cita respuestas del modelo ni promete una velocidad en CPU que aún no se ha medido. Cuando el chat responda, sus respuestas reales ocuparán su sitio, con su fecha.
+Lo que eso **no** garantiza es que el modelo diga la verdad o sea útil como asistente. La pérdida mide si predice bien texto parecido al de entrenamiento; nada más. El 29 de diciembre de 2026 se completaron el chat y el despliegue en Oracle. La velocidad medida en CPU fue de 105,7 tokens por segundo en español y 109,2 en inglés, y las primeras respuestas reales fueron torpes, con mezclas de idiomas y bucles: la nota de validación mide predicción de texto, no obediencia ni verdad.
 
 Un libro honesto no inventa el final antes de que ocurra. Este entrenamiento ya ocurrió, y su final tiene números y fechas: 11.444 pasos, 2.999.975.936 tokens y cierre el 29 de diciembre de 2026.
 

@@ -58,7 +58,7 @@ En este proyecto aparecen varios formatos de fichero, y conviene no confundirlos
 | **safetensors** | Los parámetros del modelo entrenado | La mesa de mezclas con los mandos en su sitio |
 | **GGUF** | El modelo listo para ejecutarse en un ordenador normal | El plato envasado, listo para calentar |
 
-Dos de ellos merecen una frase más. Los **binarios uint16** son el resultado de tokenizar la mezcla completa: unos 3.000 millones de tokens, cada uno guardado como un número de dos bytes, ocupan **6 GB**. Es el fichero que el entrenamiento fue leyendo paso a paso —11.444 pasos hasta terminar, el 29 de diciembre de 2026—, como quien repasa el mismo libro de ejercicios. Y **safetensors** es el formato moderno y seguro en el que quedaron guardados los 144.988.032 mandos ya ajustados, mientras que **GGUF** es su versión empaquetada para que programas como llama.cpp lo ejecuten en un ordenador corriente, como vimos en el capítulo de la arquitectura: esa es la vía del despliegue en Oracle que a 29 de diciembre está en curso.
+Dos de ellos merecen una frase más. Los **binarios uint16** son el resultado de tokenizar la mezcla completa: unos 3.000 millones de tokens, cada uno guardado como un número de dos bytes, ocupan **6 GB**. Es el fichero que el entrenamiento fue leyendo paso a paso —11.444 pasos hasta terminar, el 29 de diciembre de 2026—, como quien repasa el mismo libro de ejercicios. Y **safetensors** es el formato moderno y seguro en el que quedaron guardados los 144.988.032 mandos ya ajustados, mientras que **GGUF** es su versión empaquetada para que programas como llama.cpp lo ejecuten en un ordenador corriente, como vimos en el capítulo de la arquitectura: esa es la vía del despliegue en Oracle completado el 29 de diciembre.
 
 ## GitHub guarda el código, no la despensa
 
@@ -76,7 +76,7 @@ Una gran empresa suele tener su **despensa propia y cerrada**: textos comprados,
 
 Todo eso funciona —los resultados están a la vista—, pero tiene un coste: nadie de fuera puede ver la despensa, ni repetir la receta, ni comprobar qué entró en el modelo. Tienes que fiarte.
 
-ROOT juega en la liga contraria, a propósito. Despensa de la biblioteca pública, licencias claras, código abierto, mezcla publicada con sus porcentajes y sus cuentas. El modelo resultante es mucho más modesto que los de las grandes empresas, eso nadie lo discute: 144.988.032 parámetros, un error final de validación de 3,1707 en español y 3,1062 en inglés, y su despliegue en un servidor modesto en curso a 29 de diciembre de 2026. Pero todo lo que hay dentro se puede mirar, y eso, para aprender, vale oro. Un modelo que puedes abrir entero enseña más que diez modelos gigantes que solo puedes admirar desde fuera.
+ROOT juega en la liga contraria, a propósito. Despensa de la biblioteca pública, licencias claras, código abierto, mezcla publicada con sus porcentajes y sus cuentas. El modelo resultante es mucho más modesto que los de las grandes empresas, eso nadie lo discute: 144.988.032 parámetros, un error final de validación de 3,1707 en español y 3,1062 en inglés, y su despliegue en un servidor modesto completado el 29 de diciembre de 2026, respondiendo en CPU a más de 100 tokens por segundo medidos. Pero todo lo que hay dentro se puede mirar, y eso, para aprender, vale oro. Un modelo que puedes abrir entero enseña más que diez modelos gigantes que solo puedes admirar desde fuera.
 
 ## Lo que debes llevarte de este capítulo
 

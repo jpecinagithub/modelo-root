@@ -6,9 +6,9 @@ Hasta ahora hemos hablado de entrenar el modelo y de adelgazarlo con la cuantiza
 
 **Desplegar** significa ponerlo en un sitio donde funcione de verdad, encendido y accesible, para que tú —y quien tú quieras— puedas usarlo desde el navegador. Es el paso de «lo tengo en mi ordenador» a «está vivo en internet».
 
-En este capítulo te cuento dónde vive el aula, dónde se está desplegando el Modelo ROOT, por qué ese sitio encaja con la filosofía del proyecto y qué límites honestos tiene. Porque los tiene, y es mejor conocerlos que descubrirlos.
+En este capítulo te cuento dónde vive el aula, dónde quedó desplegado el Modelo ROOT, por qué ese sitio encaja con la filosofía del proyecto y qué límites honestos tiene. Porque los tiene, y es mejor conocerlos que descubrirlos.
 
-El punto de partida ya cambió: el entrenamiento terminó el 29 de diciembre de 2026, en el paso 11.444 de 11.444, con 2.999.975.936 tokens y validación final ES 3,1707 / EN 3,1062. Ese mismo día, Jon autorizó la conversión a GGUF, el despliegue en Oracle y la apertura del chat, y ese trabajo está en curso en paralelo a esta actualización.
+El punto de partida ya cambió: el entrenamiento terminó el 29 de diciembre de 2026, en el paso 11.444 de 11.444, con 2.999.975.936 tokens y validación final ES 3,1707 / EN 3,1062. Ese mismo día, Jon autorizó la conversión a GGUF, el despliegue en Oracle y la apertura del chat, y todo ello quedó completado y verificado desde fuera.
 
 ## El servidor de Jon
 
@@ -32,7 +32,7 @@ Esto impone una regla de convivencia muy sencilla: **ROOT tiene que ser un buen 
 - No puede llenar el disco de ficheros temporales.
 - Si algo falla en ROOT, no debe tumbar lo demás.
 
-Por eso el diseño es tan conservador. Recuerda las estimaciones del capítulo anterior: fichero Q8_0 de unos 154 MB estimados o Q4_K_M de unos 90-100 MB estimados, y memoria de trabajo estimada de 300-500 MB. Son estimaciones a medir al desplegar, no cifras ya comprobadas en el servidor. Frente a un presupuesto de 16 GB de RAM, eso es una habitación pequeña en una casa grande. Queda margen de sobra para los demás servicios y para los picos inesperados.
+Por eso el diseño es tan conservador. Y las cifras ya son medidas, no estimaciones: fichero GGUF Q8_0 de 155.297.280 bytes con 110 tensores, y unos 216 MiB de RAM del servicio de inferencia tras generar. Q4_K_M quedó descartado porque la dimensión 896 de ROOT no es múltiplo de 256. Frente a un presupuesto de 16 GB de RAM, eso es una habitación pequeña en una casa grande. Queda margen de sobra para los demás servicios y para los picos inesperados.
 
 ## Desplegar en serio, pero solo con CPU
 
@@ -44,7 +44,7 @@ En el caso de ROOT, el despliegue se apoya en piezas muy conocidas, que te expli
 
 **Un servidor web que hace de portero.** En el servidor hay un programa llamado nginx —se pronuncia algo así como «en-yin-ex»— que actúa como portero del edificio. Cuando tu navegador pide una dirección, nginx mira qué piso es, comprueba que todo esté en orden y pasa la petición a la aplicación correspondiente. También se encarga del candado de seguridad que ves en el navegador, ese «https» que garantiza que la conversación viaja cifrada.
 
-**El reproductor del modelo.** El modelo ya está entrenado; su conversión a GGUF y su despliegue están en curso. Un programa como llama.cpp —el reproductor del capítulo anterior— deberá cargar el fichero GGUF y generar texto usando solo el procesador. La aplicación del aula le pasará tus mensajes y te devolverá las respuestas a medida que se produzcan, token a token, como si el modelo tecleara delante de ti.
+**El reproductor del modelo.** El modelo está entrenado, convertido a GGUF Q8_0 y desplegado. llama.cpp —el reproductor del capítulo anterior— carga el fichero y genera texto usando solo el procesador, en CPU, escuchando únicamente en la propia máquina, en 127.0.0.1:3971, con 2 CPU y un límite de 1 GB. La inferencia no está expuesta a internet: solo el aula le habla por la red interna, y te devuelve las respuestas a medida que se producen, token a token, como si el modelo tecleara delante de ti.
 
 Todo esto con CPU, sin tarjeta gráfica. Hace unos años esto habría sonado a broma. Hoy es posible por la combinación que ya conoces: modelo pequeño, cuantización inteligente y un reproductor muy bien optimizado.
 
@@ -62,15 +62,13 @@ Además hay límites sensatos:
 - Un tiempo máximo de espera, tras el cual se avisa con honestidad en lugar de dejar la pantalla colgada.
 - Controles antiabuso básicos, para que un programa automático no pueda acaparar el servicio.
 
-## ¿A qué velocidad escribirá?
+## ¿A qué velocidad escribe? Ya está medido
 
-La pregunta del millón. Y la respuesta honesta es: **todavía no lo sabemos, porque la velocidad en CPU aún no se ha medido en el despliegue**. El modelo sí está entrenado; lo que tenemos por ahora es una estimación.
+La pregunta del millón ya tiene respuesta medida. La estimación previa era de 25 a 80 tokens por segundo en el procesador ARM. La medida real, a través del chat público con el modelo de verdad, fue mejor: **105,7 tokens por segundo en español y 109,2 en inglés**, con unos 216 MiB de RAM del servicio de inferencia tras generar.
 
-Estimamos que, cuantizado y usando el procesador ARM de 4 núcleos, ROOT podría generar entre **25 y 80 tokens por segundo**. Para que te hagas una idea, un token viene a ser unas tres cuartas partes de una palabra en español, así que hablamos de unas 20 a 60 palabras por segundo. Es más rápido de lo que la mayoría de la gente lee. Si la estimación se cumple, la sensación será de respuesta fluida, casi inmediata.
+Para que te hagas una idea, un token viene a ser unas tres cuartas partes de una palabra en español, así que hablamos de unas 80 palabras por segundo: más rápido de lo que la mayoría de la gente lee. La sensación es de respuesta fluida, casi inmediata, y todo ello con 2 CPU y sin tarjeta gráfica.
 
-Pero fíjate en el rango: de 25 a 80 hay un trecho. ¿Por qué tanta incertidumbre? Porque la velocidad real depende de cosas que solo se saben midiendo: el formato final elegido (Q8 o Q4), cuántos núcleos se asignen sin molestar a los vecinos, la longitud del contexto en cada conversación y los detalles del reproductor.
-
-Por eso en este libro la cifra va siempre etiquetada como **estimación a medir**. Cuando el despliegue esté terminado, se medirán la velocidad, el tamaño GGUF y la memoria RAM; podrá publicarse el resultado real y, si la estimación falló, decirse también. Queda aquí el hueco para esa actualización menor. Así debe funcionar un proyecto educativo: números con su etiqueta, y correcciones a la vista.
+La lección no es «acertamos la estimación», porque no la acertamos: nos quedamos cortos. La lección es el método: estimar con etiqueta, medir al desplegar y publicar la medida aunque desmienta la estimación. Así debe funcionar un proyecto educativo: números con su etiqueta, y correcciones a la vista.
 
 ## El aula ya está viva
 
@@ -78,9 +76,11 @@ El aula ya funciona y puedes visitarla hoy mismo en esta dirección:
 
 **https://jpecina.duckdns.org/root/**
 
-Allí encontrarás la aplicación educativa que acompaña a este libro: la cabina con la curva real de entrenamiento —115 puntos—, las siete lecciones, el probador de tokenizador, el explorador de arquitectura, el laboratorio, las simulaciones y el diario, que ya suma 18 entradas en español e inglés. Vive en su contenedor, detrás del portero nginx, en el mismo servidor del que estamos hablando.
+Allí encontrarás la aplicación educativa que acompaña a este libro: la cabina con la curva real de entrenamiento —115 puntos—, las siete lecciones, el probador de tokenizador, el explorador de arquitectura, el laboratorio, las simulaciones y el diario, que ya suma 19 entradas en español e inglés. Vive en su contenedor, detrás del portero nginx, en el mismo servidor del que estamos hablando.
 
-¿Y el chat con el modelo? Su apertura fue autorizada el 29 de diciembre de 2026 y está en curso junto con el despliegue GGUF. Cuando se abra, deberá etiquetarse con el paso 11.444 y las pérdidas de validación ES 3,1707 / EN 3,1062, y decir que ROOT es un modelo base bilingüe, sin ajustar a instrucciones: continúa texto y puede no obedecer. Nada de respuestas fingidas ni de un modelo ajeno disfrazado de ROOT. Esa transparencia es parte del diseño, no un descuido.
+¿Y el chat con el modelo? Se abrió el 29 de diciembre de 2026, etiquetado con honestidad: modelo base, paso 11.444, 2.999.975.936 tokens, validación ES 3,17 / EN 3,11, continúa texto y no está ajustado a instrucciones, así que puede no obedecer. Nada de respuestas fingidas ni de un modelo ajeno disfrazado de ROOT. Esa transparencia es parte del diseño, no un descuido.
+
+Sus primeras respuestas reales fueron torpes, con mezclas de idiomas y bucles: fragmentos como «La raíz del, un memory, un vur, c vur…» en español o «a,ro, c, d, e, f,et,un, gra…» en inglés. No es un fallo del despliegue —la conversión se verificó contra una pasada independiente y los cinco tokens más probables coincidieron—; es un modelo base de 145 millones de parámetros al nacer. El ajuste por instrucciones sería la fase siguiente, solo si Jon lo pide.
 
 ## Coste cero como filosofía
 
@@ -116,10 +116,10 @@ Nada de esto invalida el enfoque. Solo lo sitúa en su sitio: los recursos gratu
 
 - El aula vive en un servidor Oracle gratuito: ARM de 4 núcleos, presupuesto de 16 GB de RAM y 200 GB de disco, con 144 GB libres medidos.
 - Comparte casa con otros servicios, así que está diseñada para ser buena vecina: poco consumo y aislamiento en su contenedor.
-- El modelo se servirá solo con CPU, gracias a la cuantización y a reproductores como llama.cpp, con nginx de portero; ese despliegue está en curso.
+- El modelo se sirve solo con CPU, con llama.cpp en 127.0.0.1:3971, 2 CPU y límite de 1 GB, nginx de portero y la inferencia sin exponer a internet; cola de 1 y límites por IP.
 - Habrá una cola de un usuario y límites sensatos, suficientes para un aula.
-- La velocidad estimada es de 25 a 80 tokens por segundo, **a medir** al desplegar, igual que el tamaño GGUF y la RAM.
-- El entrenamiento terminó el 29 de diciembre de 2026; el aula ya está viva en https://jpecina.duckdns.org/root/, con curva real de 115 puntos y diario de 18 entradas ES/EN, y la apertura del chat está en curso con etiqueta de modelo base, paso y pérdidas.
+- Medido de verdad: GGUF Q8_0 de 155.297.280 bytes y 110 tensores, 105,7 tokens por segundo en español y 109,2 en inglés, unos 216 MiB de RAM.
+- El entrenamiento y el despliegue terminaron el 29 de diciembre de 2026; el aula vive en https://jpecina.duckdns.org/root/, con curva real de 115 puntos, diario de 19 entradas ES/EN y chat abierto con etiqueta de modelo base, tokens y pérdidas.
 - Todo el proyecto cuesta cero euros, aceptando los límites de lo gratuito: colas, cuotas y sin garantías.
 
 En el siguiente capítulo entraremos en esa aula y la recorreremos pieza a pieza, para que sepas cómo usarla junto a este libro.

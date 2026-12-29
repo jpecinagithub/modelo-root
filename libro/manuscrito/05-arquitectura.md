@@ -40,7 +40,7 @@ ROOT tiene **14 cabezas** de pregunta. En el argot se las llama cabezas Q, de *q
 
 Aquí viene un refinamiento con nombre feo pero idea sencilla: **GQA**. En ROOT hay 14 cabezas que preguntan, pero solo **7** que guardan etiquetas y contenidos (las cabezas KV). Es decir, cada pareja de cabezas que preguntan comparte una misma «biblioteca» de etiquetas y contenidos.
 
-¿Por qué hacer eso? Por ahorrar. Guardar las etiquetas y contenidos de todo lo leído ocupa memoria, y compartirlos entre dos cabezas reduce ese gasto a la mitad, perdiendo muy poca calidad. Es como si dos cocineros compartieran la misma despensa en lugar de tener cada uno la suya: casi todo sigue funcionando igual y se ahorra mucho espacio. Ese ahorro importará en el servidor modesto donde ROOT se está desplegando: a 29 de diciembre de 2026, con el entrenamiento ya terminado, el despliegue en Oracle está en curso.
+¿Por qué hacer eso? Por ahorrar. Guardar las etiquetas y contenidos de todo lo leído ocupa memoria, y compartirlos entre dos cabezas reduce ese gasto a la mitad, perdiendo muy poca calidad. Es como si dos cocineros compartieran la misma despensa en lugar de tener cada uno la suya: casi todo sigue funcionando igual y se ahorra mucho espacio. Ese ahorro importa en el servidor modesto donde ROOT quedó desplegado el 29 de diciembre de 2026, con el entrenamiento ya terminado.
 
 ## Paso 3: pensar lo mirado (el MLP)
 
@@ -95,7 +95,7 @@ Ese plano ya no es solo un plano: es el modelo que terminó de entrenar el 29 de
 
 ## Compatible con Llama, y por qué importa
 
-ROOT sigue las mismas convenciones que la familia de modelos **Llama**, muy conocida en el mundo abierto. Es una decisión práctica: al hablar el mismo «idioma» de planos, puede usar herramientas ya existentes como **llama.cpp**, que ejecuta modelos en ordenadores normales con el formato **GGUF**, sin inventar un reproductor nuevo. Esa es justamente la vía del despliegue en Oracle que, a 29 de diciembre de 2026, está en curso; su velocidad real en el procesador corriente se contará cuando se mida, no antes.
+ROOT sigue las mismas convenciones que la familia de modelos **Llama**, muy conocida en el mundo abierto. Es una decisión práctica: al hablar el mismo «idioma» de planos, puede usar herramientas ya existentes como **llama.cpp**, que ejecuta modelos en ordenadores normales con el formato **GGUF**, sin inventar un reproductor nuevo. Esa es justamente la vía del despliegue en Oracle completado el 29 de diciembre de 2026; su velocidad real en el procesador corriente se midió a través del chat público: 105,7 tokens por segundo en español y 109,2 en inglés.
 
 ## La alternativa pequeña: 111 millones
 

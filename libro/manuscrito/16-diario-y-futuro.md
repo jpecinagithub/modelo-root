@@ -4,7 +4,7 @@
 
 La mayoría de los libros técnicos se escriben al final, cuando todo ha salido bien y la historia se puede contar limpia, sin tropiezos. Este libro ha elegido otro camino: contarse mientras ocurre.
 
-Por eso este capítulo es un diario con fecha. Lo que sigue es el estado real del Modelo ROOT a **29 de diciembre de 2026**, sin adornar: el arranque del 27, las sesiones del 28 y el cierre del entrenamiento el 29. Si lees este libro meses después, parte de lo que aquí figura como en curso estará resuelto, y el diario vivo del aula te contará cómo. Pero me parece importante que quede constancia de estos tres días tal como fueron: con su cola, su error de memoria, sus mediciones y su aritmética de cuota.
+Por eso este capítulo es un diario con fecha. Lo que sigue es el estado real del Modelo ROOT a **29 de diciembre de 2026**, sin adornar: el arranque del 27, las sesiones del 28 y el cierre del entrenamiento el 29. Si lees este libro meses después, el diario vivo del aula te contará qué vino después. Pero me parece importante que quede constancia de estos tres días tal como fueron: con su cola, su error de memoria, sus mediciones y su aritmética de cuota.
 
 ## El arranque: un proyecto nuevo e independiente
 
@@ -36,7 +36,7 @@ Con esas decisiones tomadas, el aula interactiva se construyó y se desplegó en
 
 **https://jpecina.duckdns.org/root/**
 
-Allí están la cabina, las lecciones, el probador de tokenizador, el explorador de arquitectura, las simulaciones que recorrimos en el capítulo 14 y, desde que el entrenamiento empezó, la curva real de pérdida y el diario con sus entradas fechadas. El chat, mientras no hubo modelo, mostró su estado de espera honesta —«ROOT aún no ha nacido»—, sin respuestas simuladas. A 29 de diciembre, con el entrenamiento ya cerrado, su activación forma parte del despliegue en curso del que hablo más abajo.
+Allí están la cabina, las lecciones, el probador de tokenizador, el explorador de arquitectura, las simulaciones que recorrimos en el capítulo 14 y, desde que el entrenamiento empezó, la curva real de pérdida y el diario con sus entradas fechadas. El chat, mientras no hubo modelo, mostró su estado de espera honesta —«ROOT aún no ha nacido»—, sin respuestas simuladas. El 29 de diciembre, con el entrenamiento cerrado, quedó activado con el modelo real, como cuento más abajo.
 
 ## 27 de diciembre: humo, memoria y la cadena en lote
 
@@ -79,14 +79,15 @@ El Modelo ROOT es ahora un **modelo base** bilingüe de 144.988.032 parámetros,
 
 ## Qué viene ahora
 
-A fecha de este capítulo, 29 de diciembre de 2026, la siguiente fase está autorizada y en curso: **convertir el modelo a GGUF, desplegarlo cuantizado en el servidor Oracle y abrir el chat del aula**, etiquetado con sus cifras reales de paso y pérdidas. Hasta que eso esté medido y verificado desde fuera, no hay velocidad de respuesta ni ejemplos de respuestas que contar, y este libro no se los va a inventar. El diario vivo del aula registrará el resultado cuando exista.
+El 29 de diciembre de 2026 se completó la fase siguiente: **convertir el modelo a GGUF Q8_0 —155.297.280 bytes, 110 tensores, paso 11.444—, desplegarlo en CPU en el servidor Oracle y abrir el chat del aula**, etiquetado como modelo base con sus cifras reales: 2.999.975.936 tokens, validación ES 3,17 / EN 3,11. La velocidad medida a través del chat público fue de 105,7 tokens por segundo en español y 109,2 en inglés, con unos 216 MiB de RAM; llama.cpp escucha solo en 127.0.0.1:3971, con 2 CPU, límite de 1 GB, cola de 1 y límites por IP, sin exponer la inferencia a internet.
+
+Las primeras respuestas reales fueron torpes —«La raíz del, un memory, un vur, c vur…»; «a,ro, c, d, e, f,et,un, gra…»—, con mezclas de idiomas y bucles. No es un fallo del despliegue: la conversión se verificó contra una pasada independiente y los cinco tokens más probables coincidieron. Es un modelo base de 145 millones de parámetros sin ajuste por instrucciones. Esa sería la fase siguiente, solo si Jon lo pide.
 
 A partir de ahí, el futuro honesto es este, en orden:
 
-1. **Medir en CPU.** Velocidad real de respuesta en el servidor Oracle, tamaños reales en Q8 y Q4, y comparación de calidad entre formatos con las mismas frases.
-2. **Evaluar muestras.** Probar el modelo con ejemplos en español e inglés, registrar aciertos y fallos con la misma honestidad que la curva de pérdida, y publicar esa valoración en el aula.
+1. **Evaluar más muestras.** La velocidad en CPU ya está medida —105,7 tokens por segundo en español y 109,2 en inglés— y el tamaño Q8_0 también; Q4_K_M no cabe en la dimensión 896. Queda registrar aciertos y fallos con más ejemplos.
 3. **Valorar un ajuste por instrucciones, solo si Jon lo decide.** Un modelo base continúa texto; convertirlo en algo que responda como asistente exigiría datos de instrucciones adecuados y una decisión expresa. No está decidido ni se da por hecho.
-4. **Actualizar este libro.** Si el despliegue y la evaluación aportan cifras nuevas, habrá segunda edición o actualización en Kindle con lo medido, igual que este capítulo se ha reescrito al cerrarse el entrenamiento.
+3. **Actualizar este libro.** Si la evaluación o un ajuste aportan cifras nuevas, habrá actualización en Kindle con lo medido, igual que este capítulo se ha reescrito al cerrarse el entrenamiento y el despliegue.
 
 Cada paso puede traer sorpresas. El compromiso del proyecto sigue siendo el mismo: contarlo tal como ocurra.
 
@@ -98,8 +99,8 @@ Un modelo de casi 145 millones de parámetros, entrenado con 3.000 millones de t
 
 ¿Qué puede hacer, entonces, ROOT?
 
-- Escribir texto coherente en español e inglés durante párrafos razonables.
-- Continuar frases y pequeños textos con gramática mayormente correcta.
+- Continuar texto en español e inglés, aunque al nacer lo haga con torpeza, mezclas y bucles, como mostraron sus primeras respuestas reales.
+- Mostrar, en sus continuaciones, parte de la gramática y del vocabulario aprendidos, sin la fiabilidad de un asistente.
 - Mostrar, a escala visible, los fenómenos que estudia este libro: tokens, atención, pérdida, cuantización.
 - Servir como banco de pruebas para experimentar sin coste.
 
