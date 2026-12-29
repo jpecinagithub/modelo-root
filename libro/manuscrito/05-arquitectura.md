@@ -40,7 +40,7 @@ ROOT tiene **14 cabezas** de pregunta. En el argot se las llama cabezas Q, de *q
 
 Aquí viene un refinamiento con nombre feo pero idea sencilla: **GQA**. En ROOT hay 14 cabezas que preguntan, pero solo **7** que guardan etiquetas y contenidos (las cabezas KV). Es decir, cada pareja de cabezas que preguntan comparte una misma «biblioteca» de etiquetas y contenidos.
 
-¿Por qué hacer eso? Por ahorrar. Guardar las etiquetas y contenidos de todo lo leído ocupa memoria, y compartirlos entre dos cabezas reduce ese gasto a la mitad, perdiendo muy poca calidad. Es como si dos cocineros compartieran la misma despensa en lugar de tener cada uno la suya: casi todo sigue funcionando igual y se ahorra mucho espacio. Cuando ROOT responda en un servidor modesto, ese ahorro se notará.
+¿Por qué hacer eso? Por ahorrar. Guardar las etiquetas y contenidos de todo lo leído ocupa memoria, y compartirlos entre dos cabezas reduce ese gasto a la mitad, perdiendo muy poca calidad. Es como si dos cocineros compartieran la misma despensa en lugar de tener cada uno la suya: casi todo sigue funcionando igual y se ahorra mucho espacio. Ese ahorro importará en el servidor modesto donde ROOT se está desplegando: a 29 de diciembre de 2026, con el entrenamiento ya terminado, el despliegue en Oracle está en curso.
 
 ## Paso 3: pensar lo mirado (el MLP)
 
@@ -76,6 +76,8 @@ Al llegar al último piso, cada ficha debe convertirse en una apuesta: de los 32
 
 Aquí ROOT usa un truco elegante: los **embeddings atados**. La tabla de fichas que se usa al principio, para convertir tokens en números, es la misma que se usa al final, para convertir números en predicción. Una sola tabla haciendo dos trabajos.
 
+Merece la pena hacer la cuenta, porque sorprende: la tabla tiene 32.768 fichas de 896 números, es decir, 32.768 × 896 = **29.360.128 parámetros**, aproximadamente **una quinta parte** de los 144.988.032 del modelo. Atar los embeddings evita tener que pagar esa tabla dos veces: sin el truco, solo el vocabulario se comería unas dos quintas partes de la mesa de mezclas. En un modelo pequeño, donde cada mando cuenta, ese ahorro es de los que deciden si el plano cabe o no cabe.
+
 ## La ficha técnica completa
 
 | Pieza | Valor en ROOT | En lenguaje llano |
@@ -87,14 +89,17 @@ Aquí ROOT usa un truco elegante: los **embeddings atados**. La tabla de fichas 
 | MLP | 2.688 | El espacio para pensar, el triple de ancho |
 | Contexto | 1.024 tokens | Memoria de trabajo: algo más de una página |
 | Vocabulario | 32.768 tokens | Los trozos de palabra que conoce |
+| Tabla de embeddings | 29.360.128 parámetros | Una quinta parte del modelo; atada, hace dos trabajos |
+
+Ese plano ya no es solo un plano: es el modelo que terminó de entrenar el 29 de diciembre de 2026, con 11.444 pasos, 2.999.975.936 tokens leídos y un error final de validación de 3,1707 en español y 3,1062 en inglés.
 
 ## Compatible con Llama, y por qué importa
 
-ROOT sigue las mismas convenciones que la familia de modelos **Llama**, muy conocida en el mundo abierto. Es una decisión práctica: al hablar el mismo «idioma» de planos, podrá usar herramientas ya existentes como **llama.cpp**, que ejecuta modelos en ordenadores normales con el formato **GGUF**, sin inventar un reproductor nuevo.
+ROOT sigue las mismas convenciones que la familia de modelos **Llama**, muy conocida en el mundo abierto. Es una decisión práctica: al hablar el mismo «idioma» de planos, puede usar herramientas ya existentes como **llama.cpp**, que ejecuta modelos en ordenadores normales con el formato **GGUF**, sin inventar un reproductor nuevo. Esa es justamente la vía del despliegue en Oracle que, a 29 de diciembre de 2026, está en curso; su velocidad real en el procesador corriente se contará cuando se mida, no antes.
 
 ## La alternativa pequeña: 111 millones
 
-En el diseño se contempló también una versión reducida, de unos **111 millones de parámetros**. Es el plan B: si el entrenamiento de la versión de 145 millones resultara demasiado lento con los recursos gratuitos disponibles, se bajaría a la de 111, que entrenaría más rápido a cambio de algo menos de capacidad. Tener un plan B escrito antes de empezar es una de las lecciones silenciosas de este proyecto: en ingeniería, casi nunca sobra.
+En el diseño se contempló también una versión reducida, de unos **111 millones de parámetros**. Era el plan B: si el entrenamiento de la versión de 145 millones resultara demasiado lento con los recursos gratuitos disponibles, se bajaría a la de 111, que entrenaría más rápido a cambio de algo menos de capacidad. Al final no hizo falta: la versión completa de 144.988.032 parámetros terminó de entrenar el 29 de diciembre de 2026. Tener un plan B escrito antes de empezar es una de las lecciones silenciosas de este proyecto: en ingeniería, casi nunca sobra, aunque luego no se use.
 
 ## Explóralo tú: el explorador de arquitectura
 

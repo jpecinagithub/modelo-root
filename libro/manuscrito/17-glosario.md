@@ -8,7 +8,7 @@ Mecanismo por el que el modelo decide a qué tokens anteriores debe hacer más c
 
 ## Checkpoint
 
-Copia de seguridad del modelo en un momento del entrenamiento, con todo lo necesario para continuar desde ahí. Permite reanudar sesiones interrumpidas y comparar cómo escribía el modelo en distintas etapas de su aprendizaje.
+Copia de seguridad del modelo en un momento del entrenamiento, con todo lo necesario para continuar desde ahí. Permite reanudar sesiones interrumpidas y comparar cómo escribía el modelo en distintas etapas de su aprendizaje. En ROOT cada sesión de GPU reanudó del *checkpoint* anterior, y conviene descargar las métricas y el respaldo antes de lanzar la sesión siguiente: hay plataformas cuya API solo expone la salida de la última versión.
 
 ## Contexto
 
@@ -17,6 +17,10 @@ Cantidad de tokens que el modelo puede tener en cuenta a la vez al generar texto
 ## Cuantización
 
 Guardar los parámetros del modelo con menos precisión, redondeando sus números, para que el fichero ocupe menos y se ejecute más rápido. Se pierde un poco de calidad a cambio de una gran ganancia en ligereza. Q8 y Q4 son niveles habituales de cuantización.
+
+## Cuota
+
+Cantidad de uso gratuito que un servicio te concede por periodo. En Kaggle, unas 30 horas semanales de tarjeta gráfica. Esperar en la cola no consume cuota, y las sesiones de CPU tampoco cuentan contra la de GPU. ROOT entrenó con en torno a 30 horas en total —mediciones, tres sesiones de 9,5 horas y una corta de cierre—, sin necesitar la renovación semanal.
 
 ## Descenso de gradiente
 
@@ -32,11 +36,11 @@ Lista de números que representa a cada token dentro del modelo. Los tokens con 
 
 ## Entrenamiento
 
-Proceso en el que el modelo lee enormes cantidades de texto e intenta predecir cada token siguiente, corrigiéndose error a error. Al terminar, sus parámetros guardan lo aprendido. En ROOT se hace en tarjetas gráficas gratuitas de Kaggle, en sesiones reanudables.
+Proceso en el que el modelo lee enormes cantidades de texto e intenta predecir cada token siguiente, corrigiéndose error a error. Al terminar, sus parámetros guardan lo aprendido. El de ROOT se hizo en tarjetas gráficas gratuitas de Kaggle, en cuatro sesiones reanudables, y se cerró el 29 de diciembre de 2026 con 11.444 pasos y 3.000 millones de tokens vistos.
 
 ## GGUF
 
-Formato de fichero en el que viaja el modelo ya cuantizado, con sus parámetros, su arquitectura y su tokenizador empaquetados juntos. Es el formato habitual para ejecutar modelos en ordenadores normales con programas como llama.cpp.
+Formato de fichero en el que viaja el modelo ya cuantizado, con sus parámetros, su arquitectura y su tokenizador empaquetados juntos. Es el formato habitual para ejecutar modelos en ordenadores normales con programas como llama.cpp. En ROOT la conversión a GGUF y el despliegue en el servidor Oracle son la fase en curso tras cerrar el entrenamiento.
 
 ## Inferencia
 
@@ -45,6 +49,14 @@ Usar el modelo ya entrenado para generar texto. Es lo contrario del entrenamient
 ## llama.cpp
 
 Programa que ejecuta modelos en formato GGUF usando el procesador normal, sin necesidad de tarjeta gráfica. Es el «reproductor» del modelo, como el reproductor de música lo es de un MP3.
+
+## Modelo base
+
+Modelo tal como sale del entrenamiento principal: continúa texto, pero no ha sido ajustado para obedecer instrucciones como un asistente. ROOT es un modelo base bilingüe; un posible ajuste por instrucciones sería una fase posterior, solo si se decide expresamente.
+
+## OOM
+
+Siglas de *out of memory*: quedarse sin memoria. En entrenamiento suele significar que el lote de datos no cabe en la memoria de la tarjeta gráfica y la sesión muere, a veces en el primer paso, como le pasó a la primera sesión de humo de ROOT con un micro-lote de 16 secuencias. Se corrige reduciendo el micro-lote y compensando con acumulación.
 
 ## Parámetro
 

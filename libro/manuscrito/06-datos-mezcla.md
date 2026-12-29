@@ -10,9 +10,9 @@ Por eso, antes de entrenar nada, hay que responder a una pregunta aparentemente 
 
 ## La mezcla de ROOT: 55 / 35 / 10
 
-ROOT es un modelo **bilingüe**, pensado para funcionar en español y en inglés. Su objetivo de entrenamiento es de **3.000 millones de tokens**. Recuerda que un token es un trozo de palabra: a veces una palabra entera, a veces media. Tres mil millones de esos trozos, repartidos así:
+ROOT es un modelo **bilingüe**, pensado para funcionar en español y en inglés. Su objetivo de entrenamiento era de **3.000 millones de tokens**. Recuerda que un token es un trozo de palabra: a veces una palabra entera, a veces media. El entrenamiento terminó el 29 de diciembre de 2026 con **2.999.975.936 tokens** leídos en 11.444 pasos, repartidos por el mezclador en la proporción pensada:
 
-| Ingrediente | Proporción | Tokens |
+| Ingrediente | Proporción | Tokens en la mezcla |
 |---|---|---|
 | Inglés | 55 % | 1.650 millones |
 | Español | 35 % | 1.050 millones |
@@ -21,11 +21,22 @@ ROOT es un modelo **bilingüe**, pensado para funcionar en español y en inglés
 
 Fíjate en que la tabla suma: 1.650 + 1.050 + 300 = 3.000 millones. En un proyecto así, las cuentas tienen que cuadrar antes de empezar, porque cada token cuesta tiempo de entrenamiento, y el tiempo, como veremos, es el recurso más escaso.
 
+Pero ojo, porque aquí hay una distinción que este libro no quiere dejar por entendida: **tokens leídos no es lo mismo que tokens únicos**. La despensa real, contada ingrediente a ingrediente, quedó así:
+
+| Ingrediente | Tokens únicos reales |
+|---|---|
+| Inglés | 1.651 millones |
+| Español | 1.051 millones |
+| Matemáticas | 164 millones |
+| **Total único** | **2.866 millones** |
+
+El inglés y el español únicos cubren de sobra su parte de la mezcla. Las matemáticas, no: solo se reunieron **164 millones de tokens únicos**, porque la fuente con licencia clara se agotó antes de llegar a los 300 millones. ¿Cómo se llenó entonces el 10 % de la mezcla? **Rebobinando**: el mezclador volvió a pasar parte de esos textos, unas **1,8 veces** en total, como quien repasa el mismo libro de ejercicios una segunda vuelta. No es lo ideal —repetir enseña menos que leer algo nuevo—, pero era la opción honesta frente a meter textos sin permiso claro, y quedó registrada tal cual. Así, de los casi 3.000 millones de tokens leídos, 2.866 millones eran únicos.
+
 ## ¿Por qué más inglés que español?
 
 Si el autor es español y el modelo es bilingüe, ¿por qué no mitad y mitad? Hay dos razones, una práctica y una de aprendizaje.
 
-La razón práctica: hay mucho más texto bueno y libremente utilizable en inglés que en español. Las grandes colecciones de textos educativos filtrados —de las que hablaremos en el capítulo siguiente— nacieron en inglés. Encontrar 1.650 millones de tokens de inglés de calidad, con licencia clara, es relativamente fácil. Encontrar la misma cantidad en español, con la misma calidad y la misma claridad legal, es bastante más difícil.
+La razón práctica: hay mucho más texto bueno y libremente utilizable en inglés que en español. Las grandes colecciones de textos educativos filtrados —de las que hablaremos en el capítulo siguiente— nacieron en inglés. Encontrar 1.651 millones de tokens únicos de inglés de calidad, con licencia clara —los que finalmente entraron—, es relativamente fácil. Encontrar la misma cantidad en español, con la misma calidad y la misma claridad legal, es bastante más difícil.
 
 La razón de aprendizaje es más sutil y muy bonita: lo que el modelo aprende en un idioma le ayuda en el otro. Aprender a razonar, a estructurar una explicación o a seguir el hilo de una historia en inglés también mejora su español, porque gran parte de esas habilidades no dependen del idioma, sino de cómo se organizan las ideas. Es como una persona bilingüe: lo que aprende leyendo en un idioma enriquece también su manera de expresarse en el otro.
 
@@ -37,11 +48,13 @@ Imagina que quieres aprender a cocinar solo mirando vídeos. Si ves diez vídeos
 
 Con un idioma pasa igual. Si el español fuera, pongamos, un 5 % de la mezcla, el modelo lo trataría como una curiosidad: sabría algunas palabras, pero escribiría un español torpe, con giros calcados del inglés. Para que el español sea de verdad una de sus dos lenguas —con su gramática, sus expresiones y su ritmo—, necesita una presencia seria en la despensa.
 
-El 35 % elegido, esos 1.050 millones de tokens, busca exactamente eso: superar con holgura la masa crítica del español sin renunciar a la ayuda que aporta el inglés. Es una decisión de diseño, tomada antes de entrenar y con los números sobre la mesa. Cuando el modelo esté entrenado, podremos comprobar si la proporción fue acertada: si el español sale flojo, la siguiente versión de la mezcla deberá darle más peso. Así funciona la ingeniería honesta: se decide, se mide y se corrige.
+El 35 % elegido —1.051 millones de tokens únicos en español, al final— buscaba exactamente eso: superar con holgura la masa crítica del español sin renunciar a la ayuda que aporta el inglés. Fue una decisión de diseño, tomada antes de entrenar y con los números sobre la mesa.
+
+Y ahora que el entrenamiento terminó, el 29 de diciembre de 2026, ya hay una primera comprobación: en el examen de validación, el error final fue de **3,1707 en español y 3,1062 en inglés**. Los dos idiomas bajaron desde unos 6,29 en el paso 100 hasta rondar el 3,1, y quedaron cerca el uno del otro, con el español ligeramente por encima. No es una prueba definitiva de que el 35 % fuera la proporción perfecta —eso solo lo diría entrenar otra versión y comparar—, pero sí es la señal que buscábamos: el español no quedó como adorno. Así funciona la ingeniería honesta: se decide, se mide y, si hace falta, se corrige en la siguiente ronda.
 
 ## Matemáticas sí, código no
 
-La mezcla incluye un 10 % de matemáticas: 300 millones de tokens de problemas, explicaciones y razonamientos con números. ¿Por qué? Porque las matemáticas enseñan algo que el texto normal enseña peor: seguir una cadena de pasos sin saltarse ninguno. Un modelo que ha visto muchos razonamientos ordenados tiende a ser más ordenado también cuando razona con palabras. Es, si quieres, el entrenamiento de lógica de la despensa.
+La mezcla incluye un 10 % de matemáticas: unos 300 millones de tokens leídos de problemas, explicaciones y razonamientos con números, aunque solo 164 millones eran únicos y el resto salió de rebobinar la fuente unas 1,8 veces, como acabamos de ver. ¿Por qué? Porque las matemáticas enseñan algo que el texto normal enseña peor: seguir una cadena de pasos sin saltarse ninguno. Un modelo que ha visto muchos razonamientos ordenados tiende a ser más ordenado también cuando razona con palabras. Es, si quieres, el entrenamiento de lógica de la despensa.
 
 En cambio, hay un ingrediente que brilla por su ausencia: **cero código**. Ni una línea de programación en los datos de entrenamiento.
 
@@ -79,18 +92,19 @@ Queda una pieza pequeña pero crucial: ¿cómo sabremos si el modelo está apren
 
 El truco es el mismo que en la escuela. Antes de entrenar, se aparta una pequeña parte de los textos —la **validación**— y esa parte **nunca** se usa para entrenar. Es el examen sorpresa: preguntas que el estudiante no ha visto jamás. Si el modelo mejora también en esos textos apartados, está aprendiendo de verdad. Si solo mejora en los textos de entrenamiento, está memorizando, y hay que corregir el rumbo.
 
-En ROOT, la validación se guarda **separada por idioma**: un conjunto de textos de examen en español y otro en inglés. Así podremos ver no solo si el modelo aprende, sino si aprende en las dos lenguas o si una se está quedando atrás. Si el examen de español sale peor que el de inglés, sabremos que la mezcla necesita ajustes en la siguiente ronda.
+En ROOT, la validación se guardó **separada por idioma** y quedó intocable durante todo el entrenamiento: **2,15 millones de tokens de examen en inglés y 2,25 millones en español**, que el modelo jamás estudió. Así pudimos ver no solo si aprendía, sino si aprendía en las dos lenguas o si una se quedaba atrás. La curva de ese examen, con 115 puntos, está en el aula —https://jpecina.duckdns.org/root/— y su nota final, 3,1707 en español y 3,1062 en inglés, con una mejor nota combinada de 3,1382, es el resultado con el que cerró el entrenamiento el 29 de diciembre de 2026.
 
 Es un detalle que no se ve desde fuera, pero marca la diferencia entre un proyecto serio y uno que se engaña a sí mismo. Medir con un examen que nunca se ha estudiado es la única forma honesta de saber dónde estamos.
 
 ## Lo que debes llevarte de este capítulo
 
 - Los **datos deciden la calidad**: el modelo aprende lo que hay en su despensa.
-- La mezcla de ROOT es **55 % inglés, 35 % español y 10 % matemáticas**, sobre 3.000 millones de tokens.
+- La mezcla de ROOT fue **55 % inglés, 35 % español y 10 % matemáticas**; el entrenamiento terminó el 29-12-2026 con 2.999.975.936 tokens leídos en 11.444 pasos.
+- Los tokens **únicos** reales fueron 2.866 millones: 1.651 en inglés, 1.051 en español y 164 de matemáticas, rebobinadas unas 1,8 veces al agotarse su fuente con licencia clara.
 - Hay más inglés porque hay más texto bueno disponible y porque lo aprendido en un idioma ayuda al otro.
-- El español, con 1.050 millones de tokens, supera su **masa crítica**: será una lengua de verdad, no un adorno.
+- El español, con 1.051 millones de tokens únicos, superó su **masa crítica**: su error final de validación, 3,1707, quedó cerca del inglés, 3,1062.
 - **Cero código**, por no haber una fuente con licencia clara; matemáticas sí, por la misma razón al revés.
 - La regla de **Chinchilla** —unos 20 tokens por parámetro— explica el objetivo de 3.000 millones.
-- La **validación** ES/EN, nunca entrenada, es el examen honesto que dirá si el modelo aprende o memoriza.
+- La **validación** ES/EN, nunca entrenada (2,25 y 2,15 millones de tokens), fue el examen honesto que mostró que el modelo aprendía, no memorizaba.
 
-En el próximo capítulo abriremos la despensa y miraremos las etiquetas: de dónde salen esos textos, qué permisos traen y cómo se guardan y se mueven por el mundo.
+En el próximo capítulo abriremos la despensa y miraremos las etiquetas: de dónde salieron esos textos, qué permisos traen y cómo se guardan y se mueven por el mundo.

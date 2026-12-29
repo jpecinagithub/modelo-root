@@ -2,9 +2,11 @@
 
 ## Un modelo que continúa no es un asistente
 
-Imagina que terminas el entrenamiento del capítulo 9. Tienes en las manos el Modelo ROOT ya entrenado con sus 3.000 millones de tokens. Lo abres, escribes «¿Cuál es la capital de España?» y esperas la respuesta.
+El entrenamiento ya terminó. El 29 de diciembre de 2026, ROOT llegó al paso 11.444 de 11.444, con 2.999.975.936 tokens entrenados. Su validación final fue de 3,1707 en español y 3,1062 en inglés, y su mejor pérdida combinada, 3,1382. El *checkpoint* final quedó respaldado fuera de Kaggle.
 
-¿Qué hace el modelo? Recuerda lo único que ha aprendido a hacer: **continuar texto**. Así que podría responder «Madrid». O podría continuar con otra pregunta: «¿Cuál es la capital de Francia? ¿Cuál es la capital de Italia?». O podría seguir como si fuera un examen, una lista de preguntas o el guion de un concurso de televisión.
+Imagina ahora que lo abres, escribes «¿Cuál es la capital de España?» y esperas la respuesta. Esto es un ejemplo para pensar, no una respuesta real que hayamos medido todavía en el chat.
+
+¿Qué podría hacer el modelo? Recuerda lo único que ha aprendido a hacer: **continuar texto**. Podría responder «Madrid». O podría continuar con otra pregunta: «¿Cuál es la capital de Francia? ¿Cuál es la capital de Italia?». O podría seguir como si fuera un examen, una lista de preguntas o el guion de un concurso de televisión.
 
 No es que sea tonto. Es que nadie le ha enseñado que tu texto es una pregunta que espera una respuesta. Para el modelo base, tu pregunta es simplemente el comienzo de un texto, y su trabajo es seguirlo de la manera más parecida a los textos que vio durante el entrenamiento.
 
@@ -13,7 +15,7 @@ Este es uno de los malentendidos más comunes sobre los modelos de lenguaje, y c
 - El **modelo base** continúa texto. Es un lector voraz que ha aprendido cómo suenan el español, el inglés y algo de matemáticas.
 - El **asistente** obedece instrucciones. Responde preguntas, sigue órdenes y conversa por turnos.
 
-Entre uno y otro hay un paso más de entrenamiento. Ese paso se llama **ajuste por instrucciones**, y es el tema de este capítulo.
+Entre uno y otro hay un paso más de entrenamiento. Ese paso se llama **ajuste por instrucciones**, y es el tema de este capítulo. Conviene decirlo sin rodeos desde el principio: **ROOT, tal como terminó de entrenarse, es un modelo base y no ha recibido ese ajuste**. Por tanto, puede no obedecer una instrucción, aunque el texto que continúe suene convincente.
 
 ## La analogía del actor y el camarero
 
@@ -48,36 +50,36 @@ También hay que enseñarle el formato de la conversación: dónde termina la pr
 
 ## Por qué en español y en inglés
 
-ROOT es un modelo bilingüe desde su nacimiento: su mezcla de entrenamiento es 55 % / 35 % / 10 % entre español, inglés y matemáticas. Sería absurdo ajustar solo en un idioma y dejar el otro como modelo base desobediente.
+ROOT es un modelo bilingüe desde su nacimiento: su mezcla de entrenamiento fue 55 % inglés, 35 % español y 10 % matemáticas, sin código. Si algún día se hace el ajuste, sería absurdo hacerlo solo en un idioma y dejar el otro como modelo base desobediente.
 
-Por eso los ejemplos de ajuste serán en los dos idiomas. La idea es que el comportamiento de asistente exista en ambos: que responda en español cuando le hablas en español y en inglés cuando le hablas en inglés, sin mezclarlos sin motivo.
+Por eso los ejemplos de un posible ajuste deberían ser en los dos idiomas. La idea es que el comportamiento de asistente exista en ambos: que responda en español cuando le hablas en español y en inglés cuando le hablas en inglés, sin mezclarlos sin motivo.
 
-Esto también permite comprobar algo interesante: si el ajuste en un idioma mejora al otro o lo empeora. Con un modelo de 145 millones de parámetros, la capacidad es limitada, y cada cosa que aprende ocupa sitio. Observar ese equilibrio forma parte del aprendizaje del proyecto, y se medirá con la batería de evaluación de la que hablaremos al final del capítulo.
+Esto también permite comprobar algo interesante: si el ajuste en un idioma mejora al otro o lo empeora. Con un modelo de 145 millones de parámetros, la capacidad es limitada, y cada cosa que aprende ocupa sitio. Observar ese equilibrio formaría parte del aprendizaje del proyecto, y debería medirse con la batería de evaluación de la que hablaremos al final del capítulo.
 
 ## El chatbot de prueba del aula
 
-El aula de ROOT, en https://jpecina.duckdns.org/root/, incluye un **chatbot de prueba**. No es un producto comercial ni pretende competir con los grandes asistentes. Es un banco de pruebas: el sitio donde se ve, se toca y se mide cómo responde el modelo.
+El aula de ROOT, en https://jpecina.duckdns.org/root/, ya está viva, con la curva real de entrenamiento publicada. El 29 de diciembre de 2026, Jon autorizó la conversión a GGUF, el despliegue en Oracle y la apertura del chat; ese trabajo está **en curso en paralelo** a esta actualización del libro. No es un producto comercial ni pretende competir con los grandes asistentes. Es un banco de pruebas: el sitio donde se verá, se tocará y se medirá cómo responde el modelo.
 
 Sus características están pensadas para enseñar, no para impresionar:
 
-- **Respuesta en streaming, token a token.** Las palabras van apareciendo una a una, tal como el modelo las genera. No hay truco: ves el ritmo real de generación, con sus pausas. Es la diferencia entre ver una foto y ver la película.
-- **Métricas reales de velocidad.** El chatbot muestra los tokens por segundo medidos en esa respuesta concreta, en el servidor Oracle de 4 CPU donde vive el modelo. Recuerda que la velocidad esperada, entre 25 y 80 tokens por segundo, es una estimación previa; la métrica del chatbot será el dato de verdad.
-- **Historial en el navegador.** La conversación se guarda en tu propio navegador, no en una cuenta ni en una base de datos del servidor. Si cierras y vuelves, tu historial sigue ahí; si cambias de navegador, empiezas de cero. Es una decisión de privacidad y de sencillez: sin cuentas, sin registros, sin datos personales que custodiar.
-- **Cabecera honesta.** En la parte superior, el chatbot dice exactamente qué modelo te está respondiendo: de qué checkpoint viene, en qué paso del entrenamiento estaba y con qué pérdida. Nada de nombres misteriosos. Si te responde un checkpoint intermedio y torpe, la cabecera lo dice, y su torpeza se entiende como lo que es: un modelo a medio hacer.
+- **Respuesta en streaming, token a token.** La idea es que las palabras vayan apareciendo una a una, tal como el modelo las genera. No hay truco: se verá el ritmo real de generación, con sus pausas. Es la diferencia entre ver una foto y ver la película.
+- **Métricas reales de velocidad, cuando se mida.** La velocidad esperada, entre 25 y 80 tokens por segundo, sigue siendo una estimación previa. Solo será un dato de verdad cuando se mida en el servidor Oracle tras el despliegue; en este capítulo no inventamos esa cifra.
+- **Historial en el navegador.** El diseño guarda la conversación en tu propio navegador, no en una cuenta ni en una base de datos del servidor. Es una decisión de privacidad y de sencillez: sin cuentas, sin registros, sin datos personales que custodiar.
+- **Cabecera honesta.** El chat debe etiquetarse con el paso y las pérdidas del modelo que responde: paso 11.444, validación ES 3,1707 y EN 3,1062, y debe decir que es el modelo base, sin ajustar a instrucciones. Nada de nombres misteriosos ni de disfrazarlo de asistente.
 
-Y hay un detalle que resume la filosofía del proyecto. Hoy, a 27 de diciembre de 2026, el chatbot muestra un mensaje que dice, en esencia: **«ROOT aún no ha nacido»**.
+Y hay un detalle que resume la filosofía del proyecto. El 27 y el 28 de diciembre de 2026, mientras el entrenamiento estaba en marcha, el chat mostraba un mensaje que decía, en esencia: **«ROOT aún no ha nacido»**.
 
-Porque es verdad. El entrenamiento no ha empezado; la medición de humo esperaba en la cola de Kaggle. Un chatbot que fingiera responder con un modelo inexistente, o que disfrazara otro modelo como si fuera ROOT, sería una mentira. En su lugar, la página dice la verdad y espera.
+Entonces era verdad en el sentido importante: todavía no había un modelo terminado que pudiera responder. Un chatbot que fingiera responder con un modelo inexistente, o que disfrazara otro modelo como si fuera ROOT, habría sido una mentira. En su lugar, la página decía la verdad y esperaba.
 
-Cuando el primer checkpoint real exista, el mensaje cambiará y el chatbot empezará a responder con el modelo de verdad, aunque al principio responda mal. Responder mal de verdad enseña más que responder bien de mentira.
+Ahora el *checkpoint* final sí existe. Cuando el despliegue termine y el chat se abra, responderá ROOT de verdad, aunque responda como modelo base y a veces no obedezca. Responder mal de verdad enseña más que responder bien de mentira. Las respuestas reales y la velocidad medida quedarán para una actualización menor, cuando existan.
 
 ## Los límites: lo que ROOT no será
 
 Este es quizá el apartado más importante del capítulo, porque un libro educativo debe decir no solo lo que una cosa hace, sino también lo que no hace.
 
-ROOT tendrá **144.988.032 parámetros**. Para comparar con algo cotidiano: los grandes asistentes comerciales son cientos o miles de veces más grandes, entrenados con cantidades de texto y de computación que un proyecto personal no puede ni soñar. ROOT es, a propósito, un modelo pequeño. Y un modelo pequeño tiene límites claros:
+ROOT tiene **144.988.032 parámetros**. Para comparar con algo cotidiano: los grandes asistentes comerciales son cientos o miles de veces más grandes, entrenados con cantidades de texto y de computación que un proyecto personal no puede ni soñar. ROOT es, a propósito, un modelo pequeño. Y un modelo pequeño tiene límites claros:
 
-- **Inventa hechos.** El modelo genera texto que suena plausible, no texto verificado. Puede dar una fecha falsa, un nombre equivocado o una capital incorrecta con total seguridad y perfecta ortografía. Esto se llama a veces «alucinación», aunque el nombre engaña: no ve cosas que no están; simplemente continúa el texto de la manera más probable, y a veces lo probable no es lo verdadero.
+- **Puede inventar hechos.** El modelo genera texto que suena plausible, no texto verificado. Puede dar una fecha falsa, un nombre equivocado o una capital incorrecta con total seguridad y perfecta ortografía. Esto se llama a veces «alucinación», aunque el nombre engaña: no ve cosas que no están; simplemente continúa el texto de la manera más probable, y a veces lo probable no es lo verdadero.
 - **Su razonamiento largo es débil.** Para un problema de matemáticas de varios pasos o una deducción larga, un modelo de este tamaño se pierde con facilidad. Puede acertar operaciones sencillas, gracias a ese 10 % de matemáticas de su mezcla, pero no es una calculadora ni un demostrador.
 - **No es un asistente fiable.** No debe usarse para decisiones médicas, legales, financieras ni de ningún tipo importante. No porque sea un mal proyecto, sino porque no es para eso. Es un instrumento de aprendizaje: sirve para entender cómo funciona un modelo por dentro, no para delegarle tu vida.
 
@@ -85,11 +87,11 @@ Decir esto no rebaja el proyecto. Al contrario: lo hace honesto. Un microscopio 
 
 ## Evaluar antes y después: la batería fija
 
-¿Cómo sabremos si el ajuste por instrucciones ha funcionado? No basta con probar dos preguntas, ver que responde bien y declarar la victoria. Eso sería engañarse con anécdotas.
+Si en el futuro se hace el ajuste por instrucciones, ¿cómo sabremos si ha funcionado? No bastará con probar dos preguntas, ver que responde bien y declarar la victoria. Eso sería engañarse con anécdotas.
 
-El método del proyecto es una **batería fija de evaluación**: un conjunto cerrado de preguntas e instrucciones, en español y en inglés, que se prepara antes y no se cambia después.
+El método adecuado es una **batería fija de evaluación**: un conjunto cerrado de preguntas e instrucciones, en español y en inglés, que se prepara antes y no se cambia después.
 
-El procedimiento es este:
+El procedimiento sería este:
 
 1. Se pasa la batería al **modelo base**, antes del ajuste, y se guardan sus respuestas.
 2. Se hace el ajuste por instrucciones.
@@ -106,22 +108,21 @@ Esta batería es, en pequeño, lo mismo que hacen los grandes laboratorios con s
 
 Si lo miras en conjunto, el viaje de ROOT tiene tres grandes momentos:
 
-1. **El entrenamiento base**, con 3.000 millones de tokens en la cocina prestada de Kaggle, donde aprende el idioma.
-2. **El ajuste por instrucciones**, con miles de ejemplos en español e inglés, donde aprende los modales de asistente.
-3. **El despliegue**, en el servidor humilde de Oracle, donde cualquiera puede hablar con él desde el aula y ver sus métricas reales.
+1. **El entrenamiento base**, ya terminado el 29 de diciembre de 2026 con 2.999.975.936 tokens en la cocina prestada de Kaggle, donde aprendió el idioma.
+2. **El ajuste por instrucciones**, con miles de ejemplos en español e inglés, donde un modelo puede aprender los modales de asistente. ROOT todavía no ha pasado por este paso.
+3. **El despliegue**, en el servidor humilde de Oracle, autorizado el 29 de diciembre y en curso, para poder hablar con el modelo base desde el aula con su etiqueta honesta.
 
-Cada momento tiene su herramienta de comprobación: la pérdida y la validación en el primero, la batería fija en el segundo, y la cabecera honesta con checkpoint, paso y pérdida en el tercero.
+Cada momento tiene su herramienta de comprobación: la pérdida y la validación en el primero —ES 3,1707 y EN 3,1062 al final—, la batería fija si algún día se hace el segundo, y la cabecera honesta con paso y pérdidas en el tercero.
 
-Y todo ello, conviene repetirlo una última vez, está hoy en el punto de partida. A 27 de diciembre de 2026, ROOT aún no ha nacido. Este capítulo describe el plan completo y los límites conocidos, no unos resultados que todavía no existen.
-
-Cuando el modelo exista, este capítulo podrá contar con respuestas reales, aciertos reales y errores reales. Hasta entonces, lo honesto es decir lo que hay: un diseño, una cocina prestada, una cola y una regla de decisión.
+Este capítulo ya puede contar un resultado real: el entrenamiento terminó y el *checkpoint* final está respaldado fuera de Kaggle. Lo que todavía no cuenta, porque aún no se ha medido en el despliegue, es cómo responde el chat ni a qué velocidad. Ese hueco se rellenará con una actualización menor cuando haya datos, no con imaginación.
 
 ## Lo que debes recordar de este capítulo
 
 - El modelo base continúa texto; el asistente obedece instrucciones. Son dos papeles distintos.
 - El ajuste por instrucciones enseña comportamiento con miles de ejemplos en español e inglés.
 - También enseña el formato de conversación y, muy importante, cuándo parar.
-- El chatbot del aula responde token a token, muestra métricas reales y guarda el historial en tu navegador.
-- Su cabecera dice el checkpoint, el paso y la pérdida. Hoy dice que ROOT aún no ha nacido, porque es verdad.
-- ROOT inventará hechos, razonará mal en problemas largos y no será un asistente fiable. Es un instrumento para aprender.
-- La mejora del ajuste se medirá con una batería fija de preguntas en español e inglés, antes y después.
+- El entrenamiento terminó el 29 de diciembre de 2026: paso 11.444/11.444, validación ES 3,1707 / EN 3,1062.
+- ROOT es un modelo base bilingüe, sin ajustar a instrucciones: continúa texto y puede no obedecer.
+- El despliegue GGUF en Oracle y la apertura del chat están autorizados y en curso; el chat debe etiquetarse con paso y pérdidas.
+- ROOT puede inventar hechos, razonar mal en problemas largos y no es un asistente fiable. Es un instrumento para aprender.
+- Si algún día se hace el ajuste, su mejora deberá medirse con una batería fija de preguntas en español e inglés, antes y después.

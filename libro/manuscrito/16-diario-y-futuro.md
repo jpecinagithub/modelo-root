@@ -4,7 +4,7 @@
 
 La mayoría de los libros técnicos se escriben al final, cuando todo ha salido bien y la historia se puede contar limpia, sin tropiezos. Este libro ha elegido otro camino: contarse mientras ocurre.
 
-Por eso este capítulo es un diario con fecha. Lo que sigue es el estado real del Modelo ROOT a **27 de diciembre de 2026**, sin adornar. Lo hecho, lo decidido, lo que espera y lo que falta. Si lees este libro meses después, parte de lo que aquí figura como pendiente estará resuelto, y el diario vivo del aula te contará cómo. Pero me parece importante que quede constancia de este momento: el punto en el que el proyecto ya tiene nombre, aula y plan, pero todavía no tiene modelo entrenado.
+Por eso este capítulo es un diario con fecha. Lo que sigue es el estado real del Modelo ROOT a **29 de diciembre de 2026**, sin adornar: el arranque del 27, las sesiones del 28 y el cierre del entrenamiento el 29. Si lees este libro meses después, parte de lo que aquí figura como en curso estará resuelto, y el diario vivo del aula te contará cómo. Pero me parece importante que quede constancia de estos tres días tal como fueron: con su cola, su error de memoria, sus mediciones y su aritmética de cuota.
 
 ## El arranque: un proyecto nuevo e independiente
 
@@ -22,7 +22,7 @@ El 27 de diciembre se tomaron, en pocas horas, las decisiones que definen el pro
 
 **Los datos.** 3.000 millones de tokens con una mezcla del 55 % en inglés, 35 % en español y 10 % de matemáticas, y **cero código**, por falta de una fuente de código con licencia clara. Jon delegó la mezcla y esta fue la decisión razonada: bilingüe porque el aula lo es, algo de matemáticas para dar estructura, y nada de código porque la licencia manda sobre las ganas.
 
-**El entrenamiento.** Desde cero, en las tarjetas gráficas gratuitas de Kaggle —dos T4, sesiones de hasta unas 12 horas, unas 30 horas semanales— en sesiones reanudables. Con una advertencia hecha desde el primer día: 3.000 millones de tokens suponen entre 19 y 33 horas de GPU estimadas, y caben en tres días solo si la medición de humo confirma un ritmo alto. Si no, se recortan tokens o se baja el tamaño del modelo antes que entregar tarde. Poner la advertencia por escrito, antes de empezar, es una forma de respeto al lector y al propio proyecto.
+**El entrenamiento.** Desde cero, en las tarjetas gráficas gratuitas de Kaggle —dos T4 y unas 30 horas semanales de cuota— en sesiones reanudables, con un límite propio de 9,5 horas por sesión. Con una advertencia hecha desde el primer día: 3.000 millones de tokens suponen decenas de horas de GPU, y caben en tres días solo si la medición de humo confirma un ritmo alto. Si no, se recortan tokens o se baja el tamaño del modelo antes que entregar tarde. Poner la advertencia por escrito, antes de empezar, es una forma de respeto al lector y al propio proyecto.
 
 **El despliegue.** Cuantizado en el servidor Oracle de Jon, diseñado con un presupuesto de 16 GB de memoria RAM y 200 GB de disco, conviviendo con otros servicios. Nada de máquina dedicada ni de factura mensual.
 
@@ -36,32 +36,59 @@ Con esas decisiones tomadas, el aula interactiva se construyó y se desplegó en
 
 **https://jpecina.duckdns.org/root/**
 
-Allí están ya la cabina, las lecciones, el probador de tokenizador, el explorador de arquitectura y las simulaciones que recorrimos en el capítulo 14. El chat, en cambio, muestra su estado de espera honesta, porque el modelo aún no existe como tal: hay arquitectura, hay plan y hay datos definidos, pero no hay parámetros entrenados.
+Allí están la cabina, las lecciones, el probador de tokenizador, el explorador de arquitectura, las simulaciones que recorrimos en el capítulo 14 y, desde que el entrenamiento empezó, la curva real de pérdida y el diario con sus entradas fechadas. El chat, mientras no hubo modelo, mostró su estado de espera honesta —«ROOT aún no ha nacido»—, sin respuestas simuladas. A 29 de diciembre, con el entrenamiento ya cerrado, su activación forma parte del despliegue en curso del que hablo más abajo.
 
-## La sesión de humo, en cola
+## 27 de diciembre: humo, memoria y la cadena en lote
 
-El otro hito del 27 de diciembre fue lanzar la **sesión de humo** en Kaggle: la prueba corta que debe medir el ritmo real de entrenamiento y confirmar que todo el circuito funciona.
+El primer día no fue solo de decisiones: fue de mediciones, y empezó con un tropiezo.
 
-Jon confirmó ese día que ya tenía su cuenta de Kaggle verificada, requisito para usar la GPU gratuita, y dio el visto bueno tanto a desplegar el aula en Oracle como a lanzar la medición de humo.
+Jon confirmó que ya tenía su cuenta de Kaggle verificada, requisito para usar la GPU gratuita, y dio el visto bueno a desplegar el aula en Oracle y a lanzar la **sesión de humo**, la prueba corta que debía medir el ritmo real de entrenamiento. Esa primera medición se lanzó en lote y quedó **en cola**: en diciembre de 2026 las colas para las tarjetas gratuitas de Kaggle eran de miles de personas. Cuando por fin arrancó, falló en el primer paso: **se quedó sin memoria en la tarjeta gráfica** (error OOM). El micro-lote de 16 secuencias de 1.024 tokens no cabía en las T4 con este modelo.
 
-¿Y qué pasó? Que la sesión quedó **en cola**.
+La medición se repitió en **sesión interactiva vigilada**, viendo la pantalla en directo. Ahí salieron los números que decidieron el proyecto. La configuración inicial entrenaba a **10.921 tokens por segundo**: a ese ritmo, el objetivo de 3.000 millones de tokens no cabía en la cuota gratuita semanal y habría tocado recortar. Probando variantes una a una —atención eficiente (SDPA) repitiendo las cabezas de clave/valor para desbloquear el camino rápido en las T4, pérdida por trozos y compilación con `torch.compile`— el ritmo subió a **28.375 tokens por segundo**. Con ese velocímetro, la cuenta salió: unas 29 horas y media de GPU, dentro de las ~30 horas gratuitas. Se mantuvo el modelo de 144.988.032 parámetros y el objetivo completo, sin recortes. Medir antes de decidir: esa fue la lección del día.
 
-En diciembre de 2026, las colas para las tarjetas gráficas gratuitas de Kaggle eran de miles de personas. Muchísima gente quiere entrenar modelos sin pagar, y el recurso compartido tiene el tamaño que tiene. Así que la primera sesión de ROOT esperó su turno, como le pasará a la tuya si sigues el capítulo 15.
+Con los números claros, Jon autorizó expresamente **la cadena en lote**: sesión de datos en CPU y sesiones de entrenamiento GPU encadenadas en Kaggle, reanudando del *checkpoint*, aunque él estuviera fuera —estaría cinco días fuera desde el 1 de enero, con su ordenador cerrado—. Una vigilancia automática cada 30 minutos seguiría la cadena, publicaría la curva real en el aula tras cada sesión y solo avisaría con hitos reales o problemas.
 
-A fecha de este capítulo, por tanto, el estado es este: **el modelo no está entrenado todavía**. Ni un poco. Está diseñado, el aula está viva y la primera medición espera en la cola de Kaggle.
+La primera pieza fue la sesión de datos en CPU, que tardó **1 hora y 41 minutos** y dejó preparados **2.866 millones de tokens únicos**: 1.651 millones en inglés, 1.051 millones en español y 164 millones de matemáticas, más pequeños conjuntos de validación en ambos idiomas que nunca se entrenan. El tokenizador definitivo BPE de 32.768 piezas quedó verificado en esa misma sesión. Un matiz honesto que quedó registrado: la fuente de matemáticas con licencia clara dio 164 millones de tokens, no los 300 millones previstos, así que el mezclador la rebobinó y el modelo la vio unas 1,8 veces para mantener la mezcla 55/35/10 hasta los 3.000 millones entrenados.
 
-## Qué falta
+Con los datos verificados se lanzó la primera sesión GPU de 9,5 horas, que entró en cola sin consumir cuota —esperar en cola consume calendario, no cuota—. Así terminó el 27 de diciembre: aula viva, datos listos y el entrenamiento en marcha.
 
-Lo que queda por hacer está claro, y lo enumero en orden:
+## 28 de diciembre: dos sesiones y una lección de API
 
-1. **La medición de humo.** Cuando la sesión salga de la cola, sabremos el ritmo real en tokens por segundo y podremos confirmar o ajustar el plan de 3.000 millones de tokens.
-2. **El entrenamiento completo.** Varias sesiones de GPU reanudables, con sus *checkpoints* y su curva de pérdida vigilada, hasta completar el presupuesto de tokens o el recorte que la medición aconseje.
-3. **El ajuste.** Una vez entrenado el modelo base, valorar si necesita un ajuste posterior para comportarse mejor en el chat —responder como asistente en lugar de limitarse a continuar texto— y hacerlo solo si aporta y con datos adecuados.
-4. **La cuantización.** Convertir el resultado a GGUF en Q8 y Q4, medir los tamaños reales y compararlos con las estimaciones de este libro: unos 154 MB y unos 90-100 MB respectivamente.
-5. **El despliegue del modelo.** Cargarlo en el servidor Oracle con su cola de un usuario, medir la velocidad real frente a la estimación de 25 a 80 tokens por segundo y encender el chat.
-6. **La evaluación.** Probar el modelo con ejemplos en español e inglés, registrar aciertos y fallos con honestidad y publicar esa valoración en el aula y en el diario.
+La **primera sesión GPU** terminó sin errores tras sus 9,5 horas: paso 3.877 de 11.444 y 1.016 millones de tokens entrenados, un tercio del objetivo. El ritmo real en lote fue incluso mejor que el medido en el humo, unos 30.600 tokens por segundo. La pérdida de validación —texto que el modelo nunca entrena— bajó desde 6,30 en español y 6,28 en inglés en el paso 100 hasta **3,4661 en español y 3,3751 en inglés** en el paso 3.800. La curva real se publicó en la cabina del aula y el *checkpoint* quedó respaldado fuera de Kaggle.
 
-Cada paso puede traer sorpresas. La cola puede alargarse, el ritmo puede obligar a recortar, la calidad puede quedar por debajo de lo esperado. El compromiso del proyecto es contarlo tal como ocurra.
+La **segunda sesión GPU** reanudó exactamente de ese *checkpoint* —la cadena en lote funcionaba sola, sin el ordenador de Jon— y terminó sin errores el 28 de diciembre a las **19:15**. Aquí llegó la lección incómoda del día: para no perder tiempo de cola se lanzó enseguida la tercera sesión, y entonces descubrimos que la API de Kaggle **solo expone la salida de la última versión** de un cuaderno. Las métricas exactas de la segunda sesión dejaron de ser descargables por API. No se perdieron —la tercera sesión las copiaba junto al *checkpoint* al arrancar—, pero sus cifras exactas no se pudieron publicar hasta recuperarlas después: validación en el paso 7.200 de **3,2739 en español y 3,1967 en inglés**. La regla que queda para el futuro, y que ya viste en el capítulo 15: descargar métricas y respaldo antes de lanzar la siguiente sesión, si la cola lo permite.
+
+Al cerrar el 28 de diciembre, ROOT llevaba dos tercios del camino y la tercera sesión estaba en marcha.
+
+## 29 de diciembre: el cierre
+
+La **tercera sesión GPU** terminó en la madrugada del 29 de diciembre al llegar a su límite propio de 9,5 horas: paso 10.919 de 11.444 y 2.862 millones de tokens. Su última validación, en el paso 10.900, dio **3,1751 en español y 3,1096 en inglés**, las mejores hasta ese momento. Faltaban 525 pasos, unos 138 millones de tokens: a ese ritmo, unas 1,3 horas de GPU. El *checkpoint* se respaldó fuera de Kaggle antes de lanzar nada más —lección aprendida— y se lanzó una **cuarta sesión corta** reanudando de él.
+
+Esa sesión cerró el entrenamiento la mañana del 29 de diciembre: **paso 11.444 de 11.444 y 2.999.975.936 tokens vistos**, el objetivo completo de 3.000 millones. La validación final dio pérdida **3,1707 en español y 3,1062 en inglés**, con mejor validación combinada de **3,1382**; la curva del aula muestra los **115 puntos** de validación reales de las cuatro sesiones. El *checkpoint* final quedó respaldado fuera de Kaggle. La vigilancia automática, cumplida su misión, se desactivó.
+
+Conviene detenerse en la cuenta completa, porque es la demostración central de este libro. El entrenamiento de ROOT costó, en GPU gratuita de Kaggle:
+
+- Unas **0,5 horas** de mediciones de humo.
+- **Tres sesiones de 9,5 horas**: 28,5 horas.
+- Una sesión corta de cierre de unas **1,3 horas**.
+- **Total: en torno a 30 horas** (suma nominal de límites: unas 30,3; el consumo imputado por Kaggle cupo en la cuota semanal y ninguna sesión se cortó por cuota).
+
+Las esperas en cola no consumieron cuota. La sesión de datos en CPU, de 1 hora y 41 minutos, tampoco contó contra la cuota de GPU. Y la renovación semanal de la cuota, prevista para el 2 de enero de 2027 a la 01:00 hora de Madrid, **ni siquiera hizo falta**: la cadena cerró el 29 de diciembre con la cuota de esa misma semana, sin que ninguna sesión se cortara por cuota y sin entrenar nunca desde cero por accidente.
+
+El Modelo ROOT es ahora un **modelo base** bilingüe de 144.988.032 parámetros, con contexto de 1.024 tokens y mezcla 55/35/10 sin código: continúa texto en español e inglés, y todavía no está ajustado a instrucciones. No es un asistente; es una raíz entrenada.
+
+## Qué viene ahora
+
+A fecha de este capítulo, 29 de diciembre de 2026, la siguiente fase está autorizada y en curso: **convertir el modelo a GGUF, desplegarlo cuantizado en el servidor Oracle y abrir el chat del aula**, etiquetado con sus cifras reales de paso y pérdidas. Hasta que eso esté medido y verificado desde fuera, no hay velocidad de respuesta ni ejemplos de respuestas que contar, y este libro no se los va a inventar. El diario vivo del aula registrará el resultado cuando exista.
+
+A partir de ahí, el futuro honesto es este, en orden:
+
+1. **Medir en CPU.** Velocidad real de respuesta en el servidor Oracle, tamaños reales en Q8 y Q4, y comparación de calidad entre formatos con las mismas frases.
+2. **Evaluar muestras.** Probar el modelo con ejemplos en español e inglés, registrar aciertos y fallos con la misma honestidad que la curva de pérdida, y publicar esa valoración en el aula.
+3. **Valorar un ajuste por instrucciones, solo si Jon lo decide.** Un modelo base continúa texto; convertirlo en algo que responda como asistente exigiría datos de instrucciones adecuados y una decisión expresa. No está decidido ni se da por hecho.
+4. **Actualizar este libro.** Si el despliegue y la evaluación aportan cifras nuevas, habrá segunda edición o actualización en Kindle con lo medido, igual que este capítulo se ha reescrito al cerrarse el entrenamiento.
+
+Cada paso puede traer sorpresas. El compromiso del proyecto sigue siendo el mismo: contarlo tal como ocurra.
 
 ## Qué esperar, honestamente, de un modelo de 145 millones
 
@@ -69,7 +96,7 @@ Conviene cerrar las expectativas con la misma honestidad.
 
 Un modelo de casi 145 millones de parámetros, entrenado con 3.000 millones de tokens, es un modelo **pequeño**. Para comparar: los grandes modelos comerciales son cientos o miles de veces mayores y se entrenan con cantidades de texto y de computación que no caben en ninguna capa gratuita.
 
-¿Qué puede hacer, entonces, ROOT cuando esté entrenado?
+¿Qué puede hacer, entonces, ROOT?
 
 - Escribir texto coherente en español e inglés durante párrafos razonables.
 - Continuar frases y pequeños textos con gramática mayormente correcta.
@@ -81,19 +108,13 @@ Un modelo de casi 145 millones de parámetros, entrenado con 3.000 millones de t
 - No razonará como un modelo grande ni resolverá problemas complejos con fiabilidad.
 - No tendrá conocimiento enciclopédico ni estará al día de la actualidad: sabrá lo que hubiera en sus datos de entrenamiento, con sus huecos.
 - Inventará cosas a veces, con la misma seguridad con la que acierta. Es un fenómeno general de estos modelos, más visible cuanto más pequeños son.
-- No sustituirá a un asistente comercial para trabajar. No es su propósito.
-
-## Próximos pasos
-
-A corto plazo, el camino es el de la lista anterior: humo, entrenamiento, cuantización, despliegue y evaluación, con el diario del aula registrando cada avance.
-
-Y a largo plazo, lo que decida quien aprenda con él. Un modelo raíz no es un destino; es un punto de partida. Quien entienda ROOT entenderá los cimientos sobre los que se construye todo lo demás, y podrá seguir hacia modelos mayores, hacia el ajuste fino, hacia la evaluación rigurosa o hacia aplicaciones concretas, sabiendo ya qué hay debajo del capó.
+- No obedecerá instrucciones como un asistente comercial, porque es un modelo base y no ha sido ajustado para ello. No sustituirá a un asistente para trabajar. No es su propósito.
 
 ## Epílogo: la raíz
 
 Empezamos este libro sin dar nada por sabido, porque así se construyen los fundamentos: desde abajo, sin saltos.
 
-Hemos visto que un modelo de lenguaje es, en el fondo, una máquina de predecir el siguiente trocito de texto, hecha de millones de numeritos ajustados con paciencia. Que aprende bajando una montaña a tientas. Que se puede adelgazar redondeando sus números. Que puede vivir en un servidor gratuito y responder desde una cola de un usuario. Y que todo el proceso, con sus colas y sus esperas, se puede contar a la vista de cualquiera.
+Hemos visto que un modelo de lenguaje es, en el fondo, una máquina de predecir el siguiente trocito de texto, hecha de millones de numeritos ajustados con paciencia. Que aprende bajando una montaña a tientas: en ROOT, de una pérdida de validación de 6,30 a una de 3,17 en español, en 11.444 pasos que cualquiera puede ver en la curva del aula. Que se puede adelgazar redondeando sus números. Que puede vivir en un servidor gratuito. Y que todo el proceso —con su cola, su error de memoria, su lección de API y sus en torno a 30 horas de GPU gratuita— se puede contar a la vista de cualquiera.
 
 La raíz de un árbol no se ve, pero sin ella no hay copa. Con la inteligencia artificial pasa algo parecido: los titulares hablan de los modelos gigantes, pero lo que sostiene tu comprensión es haber montado uno pequeño con tus propias manos, o haber seguido de cerca cómo se montaba.
 

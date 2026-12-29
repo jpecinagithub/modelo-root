@@ -32,8 +32,8 @@ FIG_POR_CAPITULO = {
                                     ("aula-simulaciones.png", "Las simulaciones del aula: perceptrón, XOR y descenso de gradiente.")],
     "05-arquitectura.md": [("aula-arquitectura.png", "El explorador de arquitectura del aula, con los números de ROOT en vivo.")],
     "06-datos-mezcla.md": [("fig-mezcla.png", "La mezcla bilingüe de ROOT y el porqué de cada parte.")],
-    "09-entrenamiento.md": [("fig-perdida-esquema.png", "Esquema de la curva de pérdida esperada. No son datos reales.")],
-    "11-ajuste-chatbot.md": [("aula-chat.png", "El chatbot de prueba del aula, en espera honesta hasta el primer checkpoint.")],
+    "09-entrenamiento.md": [("fig-curva-real.png", "La curva real de validación de ROOT: 115 mediciones en español e inglés hasta el paso 11.444. Datos en datos-validacion.csv."), ("fig-cuota-kaggle.png", "Consumo de la cuota gratuita semanal de Kaggle: en torno a las 30 horas, sin corte por cuota. Las colas y la sesión de datos en CPU no consumen cuota GPU.")],
+    "11-ajuste-chatbot.md": [("aula-chat.png", "El chat del aula. ROOT ya está entrenado; su despliegue en Oracle estaba en curso al cerrar esta actualización.")],
     "12-cuantizacion.md": [("fig-cuantizacion.png", "Cuantizar reduce el tamaño del modelo de forma espectacular (estimaciones).")],
     "14-aula-interactiva.md": [("aula-lecciones.png", "Las lecciones guiadas del aula, compañeras de este libro.")],
 }
@@ -198,12 +198,14 @@ def hacer_pdf():
         Paragraph(f"<b>{TITULO}</b>", estilos["legal"]),
         Paragraph(SUBTITULO, estilos["legal"]),
         Paragraph(f"© 2026 {AUTOR} (jpecina). Todos los derechos reservados.", estilos["legal"]),
-        Paragraph("Este libro es un diario de construcción real escrito el 27 de diciembre de 2026. "
-                  "En esa fecha el aula interactiva de Modelo ROOT ya estaba viva en "
-                  "jpecina.duckdns.org/root/ y el código publicado en "
-                  "github.com/jpecinagithub/modelo-root, pero el modelo aún no estaba entrenado: "
-                  "la medición de humo esperaba en la cola de GPU de Kaggle. Todo lo que el libro "
-                  "presenta como estimación está etiquetado como estimación.", estilos["legal"]),
+        Paragraph("Este libro es un diario de construcción real. La primera edición se escribió el "
+                  "27 de diciembre de 2026, con el aula viva y el modelo aún sin entrenar; esta "
+                  "actualización, del 29 de diciembre de 2026, incorpora el entrenamiento ya "
+                  "terminado: 11.444 pasos, 2.999.975.936 tokens y validación final ES 3,1707 / "
+                  "EN 3,1062, dentro de las horas gratuitas semanales de Kaggle. El aula vive en "
+                  "jpecina.duckdns.org/root/ y el código en github.com/jpecinagithub/modelo-root. "
+                  "El despliegue en Oracle estaba en curso al cerrar esta actualización; todo lo "
+                  "que el libro presenta como estimación está etiquetado como estimación.", estilos["legal"]),
         Paragraph("Las capturas de pantalla son de la aplicación del propio proyecto. Los diagramas "
                   "son originales. Las fuentes de datos citadas pertenecen a sus respectivos "
                   "proyectos y se usan según sus licencias, explicadas en el capítulo 7.", estilos["legal"]),
@@ -367,9 +369,13 @@ def hacer_epub():
             items.append(f'<item id="cap{i}" href="{nombre}" media-type="application/xhtml+xml"/>')
             spine.append(f'<itemref idref="cap{i}"/>')
             nav.append(f'<li><a href="{nombre}">{html.escape(titulo)}</a></li>')
-        for img in sorted(FIGURAS.glob("*.png")):
+        for img in sorted(f for f in FIGURAS.glob("*.png") if not f.name.startswith("_") and f.name != "fig-perdida-esquema.png"):
             z.write(img, f"OEBPS/figuras/{img.name}")
             items.append(f'<item id="img-{img.stem}" href="figuras/{img.name}" media-type="image/png"/>')
+        portada = LIBRO / "portada-ebook.jpg"
+        if portada.exists():
+            z.write(portada, "OEBPS/portada.jpg")
+            items.append('<item id="portada" href="portada.jpg" media-type="image/jpeg" properties="cover-image"/>')
         navx = ('<?xml version="1.0" encoding="utf-8"?>'
                 '<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops">'
                 f"<head><title>Índice</title></head><body><nav epub:type='toc'><h1>Índice</h1><ol>"
@@ -380,7 +386,8 @@ def hacer_epub():
                '<metadata xmlns:dc="http://purl.org/dc/elements/1.1/">'
                f"<dc:identifier id='uid'>urn:uuid:modelo-root-jpecina-2026</dc:identifier>"
                f"<dc:title>{TITULO}</dc:title><dc:creator>{AUTOR}</dc:creator>"
-               "<dc:language>es</dc:language>"
+               "<dc:language>es</dc:language><dc:date>2026-12-29</dc:date>"
+               '<meta name="cover" content="portada"/>'
                f"<dc:description>{SUBTITULO}</dc:description></metadata>"
                "<manifest>" + "".join(items) +
                '<item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>'

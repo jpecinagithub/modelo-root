@@ -1,7 +1,10 @@
 # Ficha de publicación — «Modelo ROOT: mi primer LLM» (Amazon KDP)
 
-Preparada el 2026-12-27. La publicación la hace Jon desde su cuenta de autor de KDP;
-nadie más debe publicar por él.
+Preparada el 2026-12-27 y actualizada el 2026-12-29 con el entrenamiento
+terminado. La publicación la hace Jon desde su cuenta de autor de KDP; nadie
+más debe publicar por él.
+
+**Decisión de Jon (2026-12-27): SOLO edición Kindle. Nada de tapa blanda.**
 
 ## Datos del libro
 
@@ -9,25 +12,43 @@ nadie más debe publicar por él.
 - **Subtítulo:** Cómo implementar tu primer modelo de lenguaje, explicado de manera sencilla y con servicios gratuitos
 - **Autor:** Jon Peciña Iturbe
 - **Idioma:** Español
-- **Serie:** ninguna (o «Modelo ROOT» si habrá continuación con el modelo entrenado)
+- **Serie:** ninguna (o «Modelo ROOT» si habrá continuación)
 
 ## Descripción para Amazon (copiar y pegar)
 
 Entrenar un modelo de lenguaje necesita una GPU. Usarlo, no.
 
-Este libro cuenta, paso a paso y sin dar nada por entendido, cómo se construye Modelo ROOT: un modelo de lenguaje bilingüe español-inglés de 145 millones de parámetros, entrenado desde cero con la GPU gratuita de Kaggle y desplegado en serio en la CPU de un servidor Oracle modesto. Todo con recursos gratuitos.
+Este libro cuenta, paso a paso y sin dar nada por entendido, cómo se construye
+Modelo ROOT: un modelo de lenguaje bilingüe español-inglés de 144.988.032
+parámetros, entrenado desde cero con 3.000 millones de tokens en la GPU
+gratuita de Kaggle. Y la cifra que lo resume todo: **las 30 horas gratuitas
+semanales de Kaggle dieron tiempo**. Mediciones, tres sesiones de 9,5 horas y
+una cuarta corta de 1,3 horas: en torno a las 30 horas del cupo semanal, sin
+pagar un euro de GPU. Después, el modelo se despliega en serio en la CPU de un
+servidor Oracle modesto.
 
-Si no sabes lo que es un token, empiezas por el principio: qué es un token y un tokenizador, qué son los parámetros, cómo aprende una red desde el perceptrón y el problema XOR hasta el Transformer, qué datos lee el modelo y con qué licencias, cómo se entrena por sesiones reanudables, cómo se cuantiza para que quepa en una CPU y cómo se prueba con un chatbot.
+Si no sabes lo que es un token, empiezas por el principio: qué es un token y un
+tokenizador, qué son los parámetros, cómo aprende una red desde el perceptrón
+y el problema XOR hasta el Transformer, qué datos lee el modelo y con qué
+licencias, cómo se entrena por sesiones reanudables, cómo se cuantiza para que
+quepa en una CPU y cómo se prueba con un chatbot.
 
-No es un manual de teoría: es un diario de construcción real, con sus números, sus colas de espera en la GPU gratuita y sus límites honestos. Y no lees solo: el proyecto tiene un aula interactiva viva y gratuita (cabina, lecciones, probador de tokenizador, explorador de arquitectura, laboratorio, simulaciones y chat) para seguir cada capítulo con las manos en la masa.
+No es un manual de teoría: es un diario de construcción real, con sus números,
+su error de memoria GPU, sus colas de espera en la GPU gratuita, su curva de
+aprendizaje real en español e inglés (de 6,30/6,28 a 3,17/3,11) y sus límites
+honestos. Y no lees solo: el proyecto tiene un aula interactiva viva y gratuita
+(cabina con la curva real, lecciones, probador de tokenizador, explorador de
+arquitectura, laboratorio, simulaciones y chat) para seguir cada capítulo con
+las manos en la masa.
 
-Para curiosos de la inteligencia artificial que quieren entender de verdad cómo se hace un LLM, sin gastar un euro en infraestructura.
+Para curiosos de la inteligencia artificial que quieren entender de verdad cómo
+se hace un LLM, sin gastar un euro en infraestructura.
 
 ## Palabras clave (7 huecos de KDP)
 
 1. modelo de lenguaje LLM desde cero
 2. inteligencia artificial para principiantes
-3. entrenar un LLM gratis Kaggle
+3. entrenar un LLM gratis Kaggle 30 horas
 4. Transformer explicado sencillo
 5. tokenizador BPE parámetros
 6. desplegar modelo en CPU
@@ -35,9 +56,9 @@ Para curiosos de la inteligencia artificial que quieren entender de verdad cómo
 
 ## Categorías sugeridas (elegir en el árbol de KDP)
 
+- Kindle > Informática y tecnología > Inteligencia artificial
 - Libros > Informática, internet y medios digitales > Inteligencia artificial
 - Libros > Ciencia y tecnología > Informática > Aprendizaje automático
-- Kindle > Informática y tecnología > Inteligencia artificial
 
 (Si el árbol español difiere, equivalentes en inglés: Computers & Technology >
 Artificial Intelligence > Natural Language Processing.)
@@ -45,47 +66,48 @@ Artificial Intelligence > Natural Language Processing.)
 ## Precio orientativo
 
 - **eBook Kindle:** 4,99 € (banda de regalías del 70 % en KDP: 2,99–9,99 €).
-- **Tapa blanda 6×9, ~100 páginas, blanco y negro:** 9,99 € orientativo.
-  KDP calcula el coste de impresión al subir el interior; ajustar para que la
-  regalía quede positiva y el precio siga siendo de divulgación. Revisar el
-  precio mínimo que KDP imponga por mercado antes de confirmar.
+- Sin tapa blanda, por decisión expresa de Jon.
 
-## Ficheros a subir
+## Ficheros a subir (solo Kindle)
 
 | Edición | Interior | Portada |
 |---|---|---|
-| Tapa blanda 6×9 | `modelo-root-interior.pdf` | `portada-kdp.pdf` (cubierta completa con sangrado) |
 | Kindle | `modelo-root.epub` (o el DOCX `modelo-root.docx`) | `portada-ebook.jpg` (1600×2560) |
 
-En tapa blanda: tamaño 6×9 pulgadas, papel blanco, sin sangrado en el interior
-(las figuras van dentro de los márgenes), cubierta con sangrado ya incluido.
+El PDF interior que genera `scripts/maquetar.py` es solo un artefacto interno
+de revisión; no es una ruta de publicación.
 
-## Pasos exactos de Jon en KDP
+## Bloqueo KDP y pasos exactos de Jon
 
-1. Entrar en kdp.amazon.com con su cuenta y completar, si falta, datos de autor,
-   fiscales y bancarios (eso solo puede hacerlo él).
-2. «Crear» → «Libro de tapa blanda». Idioma español, título y subtítulo de arriba,
-   autor Jon Peciña Iturbe. Sin ISBN propio: aceptar el ISBN gratuito de KDP si no quiere
-   comprar uno (ojo: ese ISBN solo vale dentro de Amazon).
-3. Descripción, palabras clave y categorías de esta ficha. Marcar que el contenido
-   es apto para todos los públicos si KDP lo pregunta.
-4. Subir `modelo-root-interior.pdf` y `portada-kdp.pdf`. Elegir 6×9, papel blanco,
-   interior sin sangrado, cubierta con sangrado.
-5. Abrir la vista previa de KDP y revisar: índice, numeración, figuras legibles,
-   ninguna página en blanco inesperada, lomo centrado.
-6. Precio de tapa blanda (orientativo 9,99 €) y territorios: todos.
-7. Crear la edición Kindle enlazada: subir `modelo-root.epub` y `portada-ebook.jpg`,
-   precio 4,99 €, y decidir si entra en KDP Select (exclusividad de 90 días en
-   Kindle Unlimited) o no. Recomendación: no entrar al principio si quiere poder
-   regalar el EPUB fuera de Amazon; entrar si prefiere el escaparate de Unlimited.
+KDP bloqueó la creación del título Kindle por el límite semanal de creación de
+títulos; el restablecimiento calculado es el **2027-01-03 01:00
+Europe/Madrid**. Hasta entonces, guardar el borrador si KDP lo permite.
+
+1. Entrar en kdp.amazon.com con su cuenta y completar, si falta, datos de
+   autor, fiscales y bancarios (eso solo puede hacerlo él).
+2. «Crear» → «eBook Kindle» (solo Kindle). Idioma español, título y subtítulo
+   de arriba, autor Jon Peciña Iturbe.
+3. Descripción, palabras clave y categorías de esta ficha.
+4. **Declarar el contenido generado con IA** donde KDP lo pregunte: el texto y
+   las figuras fueron generados con IA bajo la dirección de Jon, a partir del
+   diario y las métricas reales del proyecto.
+5. Subir `modelo-root.epub` y `portada-ebook.jpg`.
+6. Abrir la vista previa de KDP y revisar: índice navegable, figuras legibles,
+   curva real y figura de la cuota de Kaggle correctas.
+7. Precio 4,99 € y territorios: todos. Decidir si entra en KDP Select
+   (exclusividad de 90 días en Kindle Unlimited) o no. Recomendación: no entrar
+   al principio si quiere poder regalar el EPUB fuera de Amazon; entrar si
+   prefiere el escaparate de Unlimited.
 8. Publicar y esperar la revisión de Amazon (suele tardar de horas a unos días).
-9. Pedir una copia de prueba física antes de anunciarlo, para ver el libro real.
 
-## Avisos honestos antes de publicar
+## Estado de esta actualización (2026-12-29)
 
-- El libro está escrito el 27-12-2026 con el modelo aún sin entrenar y así lo dice.
-  Cuando ROOT esté entrenado y desplegado, conviene una segunda edición o un
-  capítulo de cierre con los números reales; KDP permite actualizar el interior.
-- Si el conteo final de páginas cambia, hay que regenerar la portada de papel
-  (el lomo depende del número de páginas): `LIBRO_PAGINAS=<n> python3 scripts/portada.py`.
-- Revisar en la vista previa que las capturas del aula se leen bien en blanco y negro.
+- Entrenamiento terminado el 2026-12-29: paso 11.444/11.444,
+  2.999.975.936 tokens, validación final ES 3,1707 / EN 3,1062, curva real de
+  115 puntos incorporada como figura (datos en `datos-validacion.csv`).
+- Cuota gratuita de Kaggle: en torno a las ~30 h semanales, sin que ninguna sesión se cortara por cuota; las
+  colas y la sesión de datos en CPU no consumen cuota GPU.
+- Hueco conocido: el despliegue en Oracle y la apertura del chat estaban en
+  curso al cerrar esta actualización. Cuando haya velocidad CPU y respuestas
+  reales medidas, una actualización menor del manuscrito en KDP puede
+  incorporarlas; KDP permite actualizar el interior ya publicado.

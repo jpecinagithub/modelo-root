@@ -34,7 +34,7 @@ Una de las cosas que más sorprende a quien se acerca por primera vez es esta: *
 
 No hay una lección que diga «el sujeto concuerda con el verbo» o «después de un artículo va un sustantivo». No hay diccionario con definiciones escritas por una persona. No hay reglas.
 
-Lo que hay es texto. Mucho texto. En el caso de ROOT, el objetivo es leer 3.000 millones de piezas de texto —recuerda: «millones» en español, *billion* en inglés— con una mezcla pensada: 55 % en inglés, 35 % en español, 10 % de matemáticas y cero código. Y una única tarea repetida sin descanso: adivinar la siguiente pieza, equivocarse, corregirse un poco.
+Lo que hay es texto. Mucho texto. En el caso de ROOT, el objetivo era leer 3.000 millones de piezas de texto —recuerda: «millones» en español, *billion* en inglés— con una mezcla pensada: 55 % en inglés, 35 % en español, 10 % de matemáticas y cero código. Y se cumplió: el entrenamiento terminó el 29 de diciembre de 2026 tras 11.444 pasos y **2.999.975.936 tokens** leídos. Y una única tarea repetida sin descanso: adivinar la siguiente pieza, equivocarse, corregirse un poco.
 
 Para acertar cada vez más, el modelo no tiene más remedio que descubrir por su cuenta las regularidades del idioma. Si quiere predecir que tras «los gatos duermen en el» viene «tejado» y no «tejados», tiene que haber captado algo sobre singular y plural. Si quiere completar bien una suma escrita, tiene que haber captado algo sobre los números. La gramática y los hechos no son la lección: son el efecto secundario de aprender a predecir.
 
@@ -57,7 +57,7 @@ Hay una distinción que conviene tener clara desde el principio, porque explica 
 - Un **modelo base** es el modelo tal como sale del entrenamiento principal: sabe continuar textos. Si le das el principio de una frase, sigue la frase. Si le das el principio de una lista, sigue la lista. No «responde preguntas» por naturaleza: continúa lo que le des, en el estilo que le des.
 - Un **asistente** es un modelo base al que después se le ha enseñado a comportarse como ayudante: a responder preguntas, a seguir instrucciones, a ser amable, a negarse a ciertas peticiones. Ese segundo entrenamiento, con ejemplos de conversaciones y con valoraciones humanas, es lo que convierte un continuador de textos en el asistente que la gente usa a diario.
 
-ROOT nace como modelo base bilingüe. Su trabajo natural será continuar textos en español e inglés y resolver cuentas sencillas dentro del texto. En el aula habrá un chat para probarlo, pero conviene no confundir la ventana con la casa: detrás del chat estará un modelo base pequeño, no un asistente pulido de gran empresa. Hoy, a 27 de diciembre de 2026, ese chat aún espera y lo dice claramente: «ROOT aún no ha nacido».
+ROOT nació como modelo base bilingüe: su entrenamiento terminó el 29 de diciembre de 2026. Su trabajo natural es continuar textos en español e inglés y resolver cuentas sencillas dentro del texto. En el aula habrá un chat para probarlo —su despliegue en Oracle está en curso a esa fecha—, pero conviene no confundir la ventana con la casa: detrás del chat estará un modelo base pequeño, no un asistente pulido de gran empresa. En la primera edición de este libro, del 27 de diciembre, el chat aún esperaba y lo decía claramente: «ROOT aún no ha nacido». Dos días después, ya ha nacido; lo que se está preparando es su casa.
 
 Entender esta diferencia ahorra decepciones. Si a un modelo base le preguntas «¿cuál es la capital de Francia?», puede que responda «París», pero también puede que continúe con más preguntas, como si fuera un examen, porque eso es lo que un texto así suele hacer después. No es que sea tonto: es que su oficio es continuar, no contestar.
 
@@ -87,9 +87,11 @@ Ninguna analogía es perfecta, y conviene decirlo. El modelo no «entiende» com
 
 ## Lo que ROOT podrá y no podrá hacer
 
-Cerremos el capítulo con expectativas honestas. Lo que sigue son **estimaciones**, no resultados: a 27 de diciembre de 2026 el modelo aún no está entrenado y la medición de humo está en cola en Kaggle.
+Cerremos el capítulo separando resultados de expectativas, porque ya hay de las dos cosas.
 
-Con 145 millones de parámetros y 3.000 millones de piezas de lectura, lo razonable es esperar que ROOT:
+El **resultado medido** a 29 de diciembre de 2026, con el entrenamiento terminado, es la nota del examen de validación: textos en español e inglés que el modelo nunca estudió. El error final fue de **3,1707 en español y 3,1062 en inglés**, frente a 6,2961 y 6,2752 en el paso 100. La mejor nota combinada registrada fue 3,1382, y la curva completa, con 115 puntos, se puede ver en el aula: https://jpecina.duckdns.org/root/. Cuanto más bajo es ese error, mejor anticipa el modelo la siguiente pieza en textos nuevos. Es la prueba de que la despensa de parámetros quedó ordenada aprendiendo, no memorizando.
+
+Lo que sigue siendo **estimación**, hasta que el despliegue en curso permita probarlo en el chat, es cómo se traducirá esa nota en textos concretos. Con 145 millones de parámetros y casi 3.000 millones de piezas de lectura, lo razonable es esperar que ROOT:
 
 - Escriba español e inglés comprensibles, con frases bien formadas la mayor parte del tiempo.
 - Continúe un texto manteniendo el tema durante un rato, sin salirse demasiado.
@@ -109,5 +111,6 @@ Y lo que no hay que esperar:
 | ¿Dónde guarda lo aprendido? | En sus parámetros: 145 millones de números |
 | ¿Es un asistente? | ROOT es un modelo base; el asistente es un paso posterior |
 | ¿Por qué inventa? | Busca texto plausible, no verdad comprobada |
+| ¿Ya está entrenado? | Sí: terminó el 29-12-2026; validación ES 3,1707 / EN 3,1062 |
 
 Ya sabemos qué es un modelo de lenguaje en idea. Ahora toca bajar a la primera pieza concreta, la que se repite en cada frase de este capítulo: esa «pieza de texto» que el modelo predice. Tiene nombre propio: se llama *token*. Y tiene más miga de la que parece.

@@ -38,13 +38,13 @@ save(fig, "fig-cadena.png")
 
 # 2. Mezcla de datos
 fig, ax = plt.subplots(figsize=(6.4, 3.4))
-partes = [55, 35, 10]; etiquetas = ["Inglés\n1.650 M", "Español\n1.050 M", "Matemáticas\n300 M"]
+partes = [55, 35, 10]; etiquetas = ["Inglés\n1.651 M únicos", "Español\n1.051 M únicos", "Matemáticas\n164 M únicos*"]
 colores = [AZUL, NARANJA, VERDE]
 ax.barh(etiquetas[::-1], partes[::-1], color=colores[::-1], height=0.55)
 for i, v in enumerate(partes[::-1]):
     ax.text(v + 1, i, f"{v} %", va="center", fontsize=11, fontweight="bold")
 ax.set_xlim(0, 66); ax.set_xlabel("Porcentaje de los 3.000 millones de tokens")
-ax.set_title("La mezcla de ROOT: 55 / 35 / 10, cero código", fontweight="bold")
+ax.set_title("La mezcla entrenada de ROOT: 55 / 35 / 10, cero código\n*matemáticas se repitió ~1,8 veces", fontweight="bold")
 for s in ["top", "right"]: ax.spines[s].set_visible(False)
 save(fig, "fig-mezcla.png")
 
@@ -84,22 +84,55 @@ ax.text(8.9, 3.0, "¿Salgo\nde paseo?", ha="center", va="center", fontsize=10, f
 ax.set_title("El perceptrón: una sola neurona con pesos ajustables", fontweight="bold", fontsize=11)
 save(fig, "fig-perceptron.png")
 
-# 5. Curva de pérdida esquemática (etiquetada como esquema)
-fig, ax = plt.subplots(figsize=(6.4, 3.6))
-x = np.linspace(0, 5722, 300)
-for base, c, lab in [(2.1, NARANJA, "validación español (esquema)"),
-                     (1.95, AZUL, "validación inglés (esquema)")]:
-    y = base + 7.5 * np.exp(-x / 900) + 0.35 * np.exp(-x / 2600)
-    ax.plot(x, y, color=c, linewidth=2.2, label=lab)
-for xv in range(0, 5723, 1000):
-    ax.axvline(xv, color=GRIS, linewidth=0.5, linestyle=":")
-ax.set_xlabel("Iteraciones (cada una lee 524.288 tokens)")
-ax.set_ylabel("Pérdida: cuánto se equivoca")
-ax.set_title("ESQUEMA de la curva de pérdida esperada\n(no son datos reales: el entrenamiento aún no ha empezado)",
-             fontweight="bold", fontsize=10)
+# 5. Curva de pérdida REAL (115 puntos de validación, datos-validacion.csv)
+import csv
+filas = list(csv.DictReader(open(OUT.parent / "datos-validacion.csv")))
+pasos = [int(f["paso"]) for f in filas]
+es = [float(f["perdida_es"]) for f in filas]
+en = [float(f["perdida_en"]) for f in filas]
+assert len(filas) == 115 and pasos[-1] == 11444
+fig, ax = plt.subplots(figsize=(6.4, 3.8))
+ax.plot(pasos, es, color=NARANJA, linewidth=2.2, label="validación español")
+ax.plot(pasos, en, color=AZUL, linewidth=2.2, label="validación inglés")
+for xv, lab in [(3877, "fin GPU 1"), (7200, "GPU 2"), (10919, "fin GPU 3")]:
+    ax.axvline(xv, color=GRIS, linewidth=0.7, linestyle=":")
+    ax.text(xv, 6.05, lab, rotation=90, va="top", ha="right", fontsize=7, color=GRIS)
+ax.annotate("ES 3,1707", xy=(11444, es[-1]), xytext=(9300, 3.55),
+            arrowprops=dict(arrowstyle="->", color=NARANJA), color=NARANJA, fontweight="bold")
+ax.annotate("EN 3,1062", xy=(11444, en[-1]), xytext=(9300, 2.75),
+            arrowprops=dict(arrowstyle="->", color=AZUL), color=AZUL, fontweight="bold")
+ax.set_xlabel("Paso de entrenamiento (cada paso lee 262.144 tokens)")
+ax.set_ylabel("Pérdida de validación: cuánto se equivoca")
+ax.set_title("La curva real de ROOT: 115 mediciones, 3.000 millones de tokens\nde 6,30/6,28 a 3,17/3,11 en español e inglés", fontweight="bold", fontsize=10)
 ax.legend(frameon=False, fontsize=8)
-for s in ["top", "right"]: ax.spines[s].set_visible(False)
-save(fig, "fig-perdida-esquema.png")
+for s_ in ["top", "right"]: ax.spines[s_].set_visible(False)
+save(fig, "fig-curva-real.png")
+
+# 5b. Cuota gratuita de Kaggle: cupo semanal frente a consumo real estimado
+fig, ax = plt.subplots(figsize=(6.4, 2.8))
+partes = [0.5, 9.5, 9.5, 9.5, 1.3]
+etiquetas = ["mediciones\n0,5 h", "GPU 1\n9,5 h", "GPU 2\n9,5 h", "GPU 3\n9,5 h", "GPU 4\n1,3 h"]
+colores = [GRIS, AZUL, "#2c5f8a", AZUL, VERDE]
+izq = 0
+for v, e, c in zip(partes, etiquetas, colores):
+    ax.barh([0], [v], left=izq, color=c, height=0.42, edgecolor="white", linewidth=1.5)
+    if v >= 5:
+        ax.text(izq + v/2, 0, e, ha="center", va="center", fontsize=8,
+                color="white", fontweight="bold")
+    else:
+        destino = (1.6, 0.52) if izq < 5 else (27.4, -0.40)
+        ax.annotate(e, xy=(izq + v/2, 0.21 if izq < 5 else -0.21), xytext=destino, fontsize=8,
+                    color=GRIS if izq < 5 else VERDE, fontweight="bold", ha="center",
+                    arrowprops=dict(arrowstyle="->", color=GRIS if izq < 5 else VERDE))
+    izq += v
+ax.axvline(30, color=NARANJA, linewidth=2.5)
+ax.text(30, 0.62, "cupo semanal gratuito ≈30 h", ha="right", fontsize=9,
+        color=NARANJA, fontweight="bold")
+ax.set_ylim(-0.45, 0.75); ax.set_yticks([])
+ax.set_xlim(0, 32); ax.set_xlabel("Horas de GPU (en torno a las ~30 gratuitas; las colas no consumen)")
+ax.set_title("Las 30 horas gratuitas de Kaggle dieron tiempo", fontweight="bold", pad=18)
+for s_ in ["top", "right", "left"]: ax.spines[s_].set_visible(False)
+save(fig, "fig-cuota-kaggle.png")
 
 # 6. Cuantización: tamaños
 fig, ax = plt.subplots(figsize=(6.4, 3.4))

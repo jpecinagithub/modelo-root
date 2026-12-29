@@ -6,7 +6,9 @@ Hasta ahora hemos hablado de entrenar el modelo y de adelgazarlo con la cuantiza
 
 **Desplegar** significa ponerlo en un sitio donde funcione de verdad, encendido y accesible, para que tú —y quien tú quieras— puedas usarlo desde el navegador. Es el paso de «lo tengo en mi ordenador» a «está vivo en internet».
 
-En este capítulo te cuento dónde va a vivir el Modelo ROOT, por qué ese sitio encaja con la filosofía del proyecto y qué límites honestos tiene. Porque los tiene, y es mejor conocerlos que descubrirlos.
+En este capítulo te cuento dónde vive el aula, dónde se está desplegando el Modelo ROOT, por qué ese sitio encaja con la filosofía del proyecto y qué límites honestos tiene. Porque los tiene, y es mejor conocerlos que descubrirlos.
+
+El punto de partida ya cambió: el entrenamiento terminó el 29 de diciembre de 2026, en el paso 11.444 de 11.444, con 2.999.975.936 tokens y validación final ES 3,1707 / EN 3,1062. Ese mismo día, Jon autorizó la conversión a GGUF, el despliegue en Oracle y la apertura del chat, y ese trabajo está en curso en paralelo a esta actualización.
 
 ## El servidor de Jon
 
@@ -30,7 +32,7 @@ Esto impone una regla de convivencia muy sencilla: **ROOT tiene que ser un buen 
 - No puede llenar el disco de ficheros temporales.
 - Si algo falla en ROOT, no debe tumbar lo demás.
 
-Por eso el diseño es tan conservador. Recuerda las estimaciones del capítulo anterior: fichero Q4 de unos 90-100 MB, memoria de trabajo estimada de 300-500 MB. Frente a un presupuesto de 16 GB de RAM, eso es una habitación pequeña en una casa grande. Queda margen de sobra para los demás servicios y para los picos inesperados.
+Por eso el diseño es tan conservador. Recuerda las estimaciones del capítulo anterior: fichero Q8_0 de unos 154 MB estimados o Q4_K_M de unos 90-100 MB estimados, y memoria de trabajo estimada de 300-500 MB. Son estimaciones a medir al desplegar, no cifras ya comprobadas en el servidor. Frente a un presupuesto de 16 GB de RAM, eso es una habitación pequeña en una casa grande. Queda margen de sobra para los demás servicios y para los picos inesperados.
 
 ## Desplegar en serio, pero solo con CPU
 
@@ -42,7 +44,7 @@ En el caso de ROOT, el despliegue se apoya en piezas muy conocidas, que te expli
 
 **Un servidor web que hace de portero.** En el servidor hay un programa llamado nginx —se pronuncia algo así como «en-yin-ex»— que actúa como portero del edificio. Cuando tu navegador pide una dirección, nginx mira qué piso es, comprueba que todo esté en orden y pasa la petición a la aplicación correspondiente. También se encarga del candado de seguridad que ves en el navegador, ese «https» que garantiza que la conversación viaja cifrada.
 
-**El reproductor del modelo.** Cuando el modelo esté entrenado y cuantizado, un programa como llama.cpp —el reproductor del capítulo anterior— cargará el fichero GGUF y generará texto usando solo el procesador. La aplicación del aula le pasará tus mensajes y te devolverá las respuestas a medida que se produzcan, token a token, como si el modelo tecleara delante de ti.
+**El reproductor del modelo.** El modelo ya está entrenado; su conversión a GGUF y su despliegue están en curso. Un programa como llama.cpp —el reproductor del capítulo anterior— deberá cargar el fichero GGUF y generar texto usando solo el procesador. La aplicación del aula le pasará tus mensajes y te devolverá las respuestas a medida que se produzcan, token a token, como si el modelo tecleara delante de ti.
 
 Todo esto con CPU, sin tarjeta gráfica. Hace unos años esto habría sonado a broma. Hoy es posible por la combinación que ya conoces: modelo pequeño, cuantización inteligente y un reproductor muy bien optimizado.
 
@@ -62,29 +64,29 @@ Además hay límites sensatos:
 
 ## ¿A qué velocidad escribirá?
 
-La pregunta del millón. Y la respuesta honesta es: **todavía no lo sabemos, porque el modelo aún no está entrenado**. Lo que tenemos es una estimación.
+La pregunta del millón. Y la respuesta honesta es: **todavía no lo sabemos, porque la velocidad en CPU aún no se ha medido en el despliegue**. El modelo sí está entrenado; lo que tenemos por ahora es una estimación.
 
 Estimamos que, cuantizado y usando el procesador ARM de 4 núcleos, ROOT podría generar entre **25 y 80 tokens por segundo**. Para que te hagas una idea, un token viene a ser unas tres cuartas partes de una palabra en español, así que hablamos de unas 20 a 60 palabras por segundo. Es más rápido de lo que la mayoría de la gente lee. Si la estimación se cumple, la sensación será de respuesta fluida, casi inmediata.
 
 Pero fíjate en el rango: de 25 a 80 hay un trecho. ¿Por qué tanta incertidumbre? Porque la velocidad real depende de cosas que solo se saben midiendo: el formato final elegido (Q8 o Q4), cuántos núcleos se asignen sin molestar a los vecinos, la longitud del contexto en cada conversación y los detalles del reproductor.
 
-Por eso en este libro la cifra va siempre etiquetada como **estimación a medir**. Cuando el modelo esté desplegado, se medirá con cronómetro, se publicará el resultado real y, si la estimación falló, se dirá también. Así debe funcionar un proyecto educativo: números con su etiqueta, y correcciones a la vista.
+Por eso en este libro la cifra va siempre etiquetada como **estimación a medir**. Cuando el despliegue esté terminado, se medirán la velocidad, el tamaño GGUF y la memoria RAM; podrá publicarse el resultado real y, si la estimación falló, decirse también. Queda aquí el hueco para esa actualización menor. Así debe funcionar un proyecto educativo: números con su etiqueta, y correcciones a la vista.
 
 ## El aula ya está viva
 
-Aunque el modelo aún no ha terminado de entrenarse, una parte del proyecto ya funciona y puedes visitarla hoy mismo: el aula interactiva, en esta dirección:
+El aula ya funciona y puedes visitarla hoy mismo en esta dirección:
 
 **https://jpecina.duckdns.org/root/**
 
-Allí encontrarás la aplicación educativa que acompaña a este libro: las lecciones, el probador de tokenizador, el explorador de arquitectura y el resto de piezas que recorreremos en el capítulo siguiente. Vive en su contenedor, detrás del portero nginx, en el mismo servidor del que estamos hablando.
+Allí encontrarás la aplicación educativa que acompaña a este libro: la cabina con la curva real de entrenamiento —115 puntos—, las siete lecciones, el probador de tokenizador, el explorador de arquitectura, el laboratorio, las simulaciones y el diario, que ya suma 18 entradas en español e inglés. Vive en su contenedor, detrás del portero nginx, en el mismo servidor del que estamos hablando.
 
-¿Y el chat con el modelo? De momento muestra un **estado de espera honesto**: te dice claramente que el modelo aún no está entrenado y que esa parte llegará cuando el entrenamiento termine. Nada de respuestas fingidas ni de un modelo ajeno disfrazado de ROOT. Si algo no está, se dice que no está. Esa transparencia es parte del diseño, no un descuido.
+¿Y el chat con el modelo? Su apertura fue autorizada el 29 de diciembre de 2026 y está en curso junto con el despliegue GGUF. Cuando se abra, deberá etiquetarse con el paso 11.444 y las pérdidas de validación ES 3,1707 / EN 3,1062, y decir que ROOT es un modelo base bilingüe, sin ajustar a instrucciones: continúa texto y puede no obedecer. Nada de respuestas fingidas ni de un modelo ajeno disfrazado de ROOT. Esa transparencia es parte del diseño, no un descuido.
 
 ## Coste cero como filosofía
 
 Hablemos de dinero, porque es parte central de este proyecto.
 
-El servidor de Oracle está dentro de la capa gratuita. El entrenamiento se hace en Kaggle, también gratis, como viste en capítulos anteriores. El código vive en un repositorio público de GitHub, gratuito. La aplicación no usa servicios de pago.
+El servidor de Oracle está dentro de la capa gratuita. El entrenamiento se hizo en Kaggle, también gratis, como viste en capítulos anteriores. El código vive en un repositorio público de GitHub, gratuito. La aplicación no usa servicios de pago.
 
 **Coste total de infraestructura: cero euros.**
 
@@ -102,8 +104,8 @@ Ahora bien, «gratis» no significa «sin límites» ni «sin coste para nadie»
 
 Los servicios gratuitos funcionan con **cuotas**: límites de uso que la empresa pone para que el regalo no se convierta en un agujero. En la práctica, eso significa:
 
-- **Colas.** En Kaggle, las tarjetas gráficas gratuitas se comparten entre muchísima gente. En diciembre de 2026 las colas eran de miles de personas, y la primera sesión de prueba de ROOT —la sesión de humo de la que hablaremos en el diario— quedó esperando su turno. Gratis no significa inmediato.
-- **Horas limitadas.** Kaggle ofrece unas 30 horas semanales de GPU gratuita. Hay que planificar el entrenamiento en sesiones que quepan en ese presupuesto, y que se puedan reanudar si se cortan.
+- **Colas.** En Kaggle, las tarjetas gráficas gratuitas se comparten entre muchísima gente. En diciembre de 2026, ROOT tuvo que esperar su turno en más de una sesión. Gratis no significa inmediato.
+- **Horas limitadas.** Kaggle ofrece unas 30 horas semanales de GPU gratuita. Hubo que planificar el entrenamiento en sesiones que cupieran en ese presupuesto y que pudieran reanudarse del *checkpoint*; así se llegó, sesión a sesión, hasta el paso final.
 - **Recursos modestos.** El servidor gratuito tiene la memoria y el procesador que tiene. No puedes pedirle que se comporte como una máquina de pago.
 - **Condiciones que pueden cambiar.** Las empresas pueden modificar o retirar sus capas gratuitas. Un proyecto apoyado en ellas debe estar preparado para mudarse: por eso todo el código es público y el despliegue usa piezas estándar, fáciles de trasladar.
 - **Sin garantías.** Si el servidor gratuito se cae un domingo, no hay un teléfono de urgencias. Para un aula educativa es aceptable; para un hospital, no lo sería.
@@ -112,12 +114,12 @@ Nada de esto invalida el enfoque. Solo lo sitúa en su sitio: los recursos gratu
 
 ## Resumen del capítulo
 
-- ROOT vivirá en un servidor Oracle gratuito: ARM de 4 núcleos, presupuesto de 16 GB de RAM y 200 GB de disco, con 144 GB libres medidos.
-- Comparte casa con otros servicios, así que está diseñado para ser un buen vecino: poco consumo y aislamiento en su contenedor.
-- Se servirá solo con CPU, gracias a la cuantización y a reproductores como llama.cpp, con nginx de portero.
+- El aula vive en un servidor Oracle gratuito: ARM de 4 núcleos, presupuesto de 16 GB de RAM y 200 GB de disco, con 144 GB libres medidos.
+- Comparte casa con otros servicios, así que está diseñada para ser buena vecina: poco consumo y aislamiento en su contenedor.
+- El modelo se servirá solo con CPU, gracias a la cuantización y a reproductores como llama.cpp, con nginx de portero; ese despliegue está en curso.
 - Habrá una cola de un usuario y límites sensatos, suficientes para un aula.
-- La velocidad estimada es de 25 a 80 tokens por segundo, **a medir** cuando el modelo exista.
-- El aula ya está viva en https://jpecina.duckdns.org/root/ y el chat espera con honestidad.
+- La velocidad estimada es de 25 a 80 tokens por segundo, **a medir** al desplegar, igual que el tamaño GGUF y la RAM.
+- El entrenamiento terminó el 29 de diciembre de 2026; el aula ya está viva en https://jpecina.duckdns.org/root/, con curva real de 115 puntos y diario de 18 entradas ES/EN, y la apertura del chat está en curso con etiqueta de modelo base, paso y pérdidas.
 - Todo el proyecto cuesta cero euros, aceptando los límites de lo gratuito: colas, cuotas y sin garantías.
 
 En el siguiente capítulo entraremos en esa aula y la recorreremos pieza a pieza, para que sepas cómo usarla junto a este libro.

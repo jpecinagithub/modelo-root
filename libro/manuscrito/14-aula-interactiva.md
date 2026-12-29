@@ -20,12 +20,12 @@ La primera pieza es la **cabina**. El nombre viene de la cabina de un avión o d
 
 En la cabina puedes ver el estado del proyecto de un vistazo:
 
-- En qué fase está la construcción del modelo.
+- En qué fase está la construcción del modelo. Hoy esa fase dice que el entrenamiento terminó el 29 de diciembre de 2026.
 - Los datos clave de la arquitectura: 144.988.032 parámetros, 12 capas, contexto de 1.024 tokens, vocabulario de 32.768 piezas.
-- El progreso del entrenamiento cuando esté en marcha: cuánto error comete el modelo —la famosa *pérdida*— y cómo va bajando sesión a sesión.
-- Los *checkpoints* guardados, esas copias del aprendizaje en distintos momentos.
+- La curva real del entrenamiento, ya publicada con 115 puntos: cuánto error cometía el modelo —la famosa *pérdida*— y cómo fue bajando sesión a sesión hasta el paso 11.444 de 11.444, con 2.999.975.936 tokens y validación final ES 3,1707 / EN 3,1062. Su mejor pérdida combinada fue 3,1382.
+- El *checkpoint* final, esa copia del aprendizaje ya terminado, respaldado fuera de Kaggle.
 
-La idea de fondo es que el proceso sea visible. Nada de caja negra que un día escupe un modelo terminado. Si el entrenamiento está en cola, la cabina lo dice. Si una sesión se cortó, se ve. Si la pérdida se estanca, también.
+La idea de fondo es que el proceso sea visible. Nada de caja negra que un día escupe un modelo terminado. Cuando el entrenamiento estaba en cola o una sesión se cortaba, la cabina lo contaba; ahora cuenta también el final, con la curva completa a la vista.
 
 ## Siete lecciones en bloques
 
@@ -70,7 +70,9 @@ Prueba con cosas como estas y observa:
 - Una palabra común en español frente a una rara.
 - La misma frase con y sin acentos.
 - Un número de teléfono o una fecha.
-- Texto en inglés, que suele partirse en trozos más eficientes, porque el modelo se entrena con una mezcla donde el inglés pesa mucho: recuerda, 55 % inglés, 35 % español y 10 % matemáticas, sin código.
+- Texto en inglés, que suele partirse en trozos más eficientes, porque el modelo se entrenó con una mezcla donde el inglés pesa mucho: recuerda, 55 % inglés, 35 % español y 10 % matemáticas, sin código.
+
+El probador incluye además **traducción automática entre español e inglés**, para que puedas comparar cómo se parte la misma idea en los dos idiomas. Usa MyMemory como servicio principal y Google *gtx* como reserva. Y aquí va la nota de privacidad, en lenguaje llano: si usas esa traducción, el texto que quieras traducir se envía a ese servicio externo gratuito solo para traducirlo al otro idioma; la tokenización ocurre en tu navegador y el aula no te pide cuentas. Si prefieres no enviar nada fuera, escribe tú mismo la versión en el otro idioma y tokenízala igual.
 
 ## El explorador de arquitectura
 
@@ -91,11 +93,11 @@ Un *checkpoint* es una foto del modelo en un momento del entrenamiento. El **lab
 
 La idea es sencilla y muy reveladora: el mismo comienzo de frase, completado por el modelo en distintas etapas de su aprendizaje.
 
-- Con un checkpoint temprano, el texto será casi un balbuceo.
-- Con uno intermedio, empezarán a aparecer palabras reales y algo de gramática.
-- Con el checkpoint final, el texto debería ser coherente, aunque con los límites propios de un modelo de este tamaño.
+- Con un checkpoint temprano, cabría esperar casi un balbuceo.
+- Con uno intermedio, empezarían a aparecer palabras reales y algo de gramática.
+- Con el checkpoint final, el texto debería ser más coherente, aunque con los límites propios de un modelo de este tamaño.
 
-Mientras el entrenamiento no haya producido checkpoints reales, el laboratorio lo indicará con claridad. Cuando existan, podrás jugar con ellos sin necesidad de entrenar nada por tu cuenta.
+El *checkpoint* final ya existe y está respaldado fuera de Kaggle. El laboratorio forma parte del aula viva; lo que este libro no hace es inventar salidas de checkpoints que no consten medidas. Cuando una comparación esté conectada y etiquetada con su paso y sus pérdidas, podrás jugar con ella sin necesidad de entrenar nada por tu cuenta.
 
 ## Simulaciones: perceptrón, XOR y descenso de gradiente
 
@@ -111,21 +113,21 @@ Estas tres piezas son pequeñas, pero contienen las ideas madre de todo lo demá
 
 ## El chat
 
-Y, por supuesto, está el **chat**: la ventana donde podrás hablar con ROOT cuando esté entrenado y desplegado.
+Y, por supuesto, está el **chat**: la ventana para hablar con ROOT. El modelo ya está entrenado; el despliegue GGUF en Oracle y la apertura del chat fueron autorizados por Jon el 29 de diciembre de 2026 y están en curso en paralelo a esta actualización.
 
-Su funcionamiento será el que ya conoces del capítulo anterior: escribes, tu petición entra en la cola de un usuario si hay alguien delante, y la respuesta aparece token a token, a la velocidad que el procesador permita —estimada entre 25 y 80 tokens por segundo, a medir—.
+Su funcionamiento previsto es el que ya conoces del capítulo anterior: escribes, tu petición entra en la cola de un usuario si hay alguien delante, y la respuesta aparece token a token, a la velocidad que el procesador permita —estimada entre 25 y 80 tokens por segundo, a medir al desplegar; aquí no inventamos la cifra real—.
 
-Conviene ajustar expectativas desde ya. ROOT es un modelo de casi 145 millones de parámetros, entrenado con 3.000 millones de tokens. Es un modelo pequeño y honesto, pensado para aprender cómo funcionan estas cosas por dentro. No compite con los grandes modelos comerciales y no pretende hacerlo. Escribirá texto razonable en español e inglés, cometerá errores, inventará cosas con total seguridad de vez en cuando y se perderá en tareas complejas. Todo eso, bien mirado, también es material de aprendizaje: ver dónde se rompe un modelo pequeño enseña muchísimo sobre cómo funcionan los grandes.
+Conviene ajustar expectativas desde ya. ROOT es un modelo base bilingüe de 144.988.032 parámetros, entrenado con 2.999.975.936 tokens y **sin ajustar a instrucciones**: continúa texto y puede no obedecer. El chat debe etiquetarse con el paso 11.444 y las pérdidas de validación ES 3,1707 / EN 3,1062, para que sepas exactamente quién te responde. Es un modelo pequeño y honesto, pensado para aprender cómo funcionan estas cosas por dentro. No compite con los grandes modelos comerciales y no pretende hacerlo. Puede escribir texto razonable en español e inglés, cometer errores, inventar cosas con total seguridad de vez en cuando y perderse en tareas complejas. Todo eso, bien mirado, también es material de aprendizaje: ver dónde se rompe un modelo pequeño enseña muchísimo sobre cómo funcionan los grandes.
 
-A fecha de este libro, el chat muestra su estado de espera honesto, porque el modelo aún no está entrenado. Cuando se encienda, será ROOT de verdad.
+Cuando el chat se abra, será ROOT de verdad: ni un modelo ajeno disfrazado, ni un asistente fingido. Sus respuestas reales y su velocidad medida quedarán para una actualización menor, cuando existan.
 
 ## El diario de elaboración
 
-El aula incluye también un **diario de elaboración**: el registro fechado de cómo se ha ido construyendo el proyecto.
+El aula incluye también un **diario de elaboración**: el registro fechado de cómo se ha ido construyendo el proyecto, con 18 entradas en español e inglés.
 
-Decisiones tomadas y por qué. Problemas encontrados. Esperas, colas, cambios de plan. Lo que en un proyecto comercial se escondería, aquí se publica, porque el proceso es parte del contenido educativo.
+Decisiones tomadas y por qué. Problemas encontrados. Esperas, colas, cambios de plan y, al final, el cierre del entrenamiento el 29 de diciembre de 2026. Lo que en un proyecto comercial se escondería, aquí se publica, porque el proceso es parte del contenido educativo.
 
-El capítulo 16 de este libro es, en cierto modo, la versión narrada de ese diario hasta el 27 de diciembre de 2026. El aula lo mantiene vivo y actualizado, para que puedas seguir lo que ocurra después de que el libro se imprima.
+El capítulo 16 de este libro es, en cierto modo, la versión narrada de ese diario. El aula lo mantiene vivo y actualizado, para que puedas seguir lo que ocurra después de que el libro se imprima.
 
 ## Tu progreso, en tu navegador y sin cuentas
 

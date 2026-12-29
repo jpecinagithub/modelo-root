@@ -21,7 +21,7 @@ El tokenizador hace dos trabajos:
 
 El conjunto de todos los tokens posibles se llama **vocabulario**. En ROOT, el vocabulario tiene **32.768 tokens**. Ese número no es casual: es una potencia de dos, cómoda para los ordenadores, y es un tamaño razonable para un modelo bilingüe pequeño: lo bastante amplio para guardar trozos frecuentes del español y del inglés, y lo bastante contenido para no gastar demasiados parámetros solo en la lista de piezas.
 
-Cada token del vocabulario tiene su número de identidad, como el número de una ficha en un archivador. Y cada token tendrá, además, su lista de números aprendida —su *embedding*, del que hablamos en el capítulo 1— que representa su significado en el mapa del modelo.
+El tokenizador definitivo de ROOT, con sus 32.768 tokens, quedó verificado antes del entrenamiento, y es el mismo que troceó los 2.999.975.936 tokens que el modelo leyó hasta terminar, el 29 de diciembre de 2026. Cada token del vocabulario tiene su número de identidad, como el número de una ficha en un archivador. Y cada token tendrá, además, su lista de números aprendida —su *embedding*, del que hablamos en el capítulo 1— que representa su significado en el mapa del modelo.
 
 ## BPE: aprender a trocear contando parejas
 
@@ -47,7 +47,7 @@ Imagina que nuestro mundo entero de textos es esta frase repetida con variacione
 
 El resultado es un vocabulario a la medida de los textos de entrenamiento: los trozos frecuentes —«ción», «mente», «the», «ing», palabras enteras muy comunes— acaban siendo tokens únicos, mientras que las palabras raras quedan troceadas en piezas más pequeñas. Nadie ha tenido que decirle al sistema qué es una sílaba o una raíz gramatical: la frecuencia lo ha descubierto sola.
 
-Fíjate en una consecuencia importante: el tokenizador aprende de la mezcla de textos que se le da. Como ROOT leerá 55 % en inglés, 35 % en español y 10 % de matemáticas, su vocabulario de 32.768 piezas se repartirá entre esos tres mundos. Si el español tuviera muy poco peso en la mezcla, sus trozos serían peores y cada frase en español costaría más tokens. La mezcla no solo decide qué sabe el modelo: decide también con qué tijeras corta cada idioma.
+Fíjate en una consecuencia importante: el tokenizador aprende de la mezcla de textos que se le da. Como ROOT leyó 55 % en inglés, 35 % en español y 10 % de matemáticas, su vocabulario de 32.768 piezas se repartió entre esos tres mundos. Si el español tuviera muy poco peso en la mezcla, sus trozos serían peores y cada frase en español costaría más tokens. La mezcla no solo decide qué sabe el modelo: decide también con qué tijeras corta cada idioma.
 
 ## Un ejemplo real, medido
 
@@ -76,6 +76,8 @@ En el aula, en **https://jpecina.duckdns.org/root/**, hay un probador del tokeni
 
 Ese juego de cinco minutos enseña más sobre tokens que cualquier definición. Y es exactamente para eso para lo que existe el aula: para que cada idea del libro se pueda tocar.
 
+El probador tiene además una ayuda pensada para comparar idiomas sin saber el otro: si escribes una frase, puede mostrarte su **traducción automática** entre español e inglés y trocear también la traducción. Conviene saber cómo funciona por dentro, sin dejar nada por entendido: la traducción la hace un servicio externo —principalmente **MyMemory**, con el servicio *gtx* de Google como reserva si el primero falla—, no el propio ROOT. Por eso el probador incluye una **nota de privacidad**: el texto que pides traducir viaja a ese servicio. Y una regla de honestidad del aula: si ningún servicio responde, el probador lo dice y **nunca se inventa una traducción**.
+
 ## Por qué el español puede salir más caro o más barato
 
 En muchos modelos comerciales, escribir en español «cuesta» más que escribir en inglés, porque se cobra por token y el español se trocea en más tokens para decir lo mismo. ¿Por qué pasa eso?
@@ -100,7 +102,7 @@ Un número como `2026` podría ser un token único, si aparece con frecuencia, o
 
 Por eso, al diseñar el tokenizador y la mezcla de matemáticas, se presta atención a que los números se troceen de manera regular y predecible. Es como enseñar a un niño a leer cantidades: si cada número se presentara con una grafía distinta cada vez, aprender a sumar sería mucho más difícil.
 
-En el probador del aula puedes comprobarlo tú mismo: escribe cantidades de distinto tamaño, sumas sencillas y fechas, y mira cómo se parten. Cuando ROOT nazca y empiece a resolver cuentas dentro del texto, parte de su acierto o de su torpeza vendrá de estas tijeras.
+En el probador del aula puedes comprobarlo tú mismo: escribe cantidades de distinto tamaño, sumas sencillas y fechas, y mira cómo se parten. ROOT ya terminó de entrenar, el 29 de diciembre de 2026, y su despliegue para el chat está en curso. Cuando resuelva cuentas dentro del texto, parte de su acierto o de su torpeza vendrá de estas tijeras.
 
 ## Lo que el token explica y lo que no
 
@@ -119,4 +121,4 @@ También explica por qué el contexto se mide en tokens y no en palabras: los 1.
 | Contexto | Cuántos tokens mira el modelo a la vez: 1.024 en ROOT |
 | Ejemplo medido | «La raíz del modelo crece en español.» = 8 tokens |
 
-Ya tenemos la primera pieza concreta del modelo entre las manos. Sabemos qué predice —el siguiente token—, con qué tijeras se corta el texto y por qué el español merece su sitio en el vocabulario. El siguiente paso natural es preguntarse de dónde sale todo ese texto que ROOT va a leer, y cómo se prepara su dieta: la despensa de datos.
+Ya tenemos la primera pieza concreta del modelo entre las manos. Sabemos qué predice —el siguiente token—, con qué tijeras se corta el texto y por qué el español merece su sitio en el vocabulario. El siguiente paso natural es preguntarse de dónde salió todo ese texto que ROOT leyó, y cómo se preparó su dieta: la despensa de datos.

@@ -18,19 +18,19 @@ Dicho en lenguaje de cocina: para preparar el guiso hace falta un horno fuerte d
 
 Esto importa mucho. Mucha gente cree que la inteligencia artificial moderna solo puede vivir en centros de datos enormes, con máquinas carísimas funcionando sin parar. Para los modelos gigantes, eso es verdad. Pero un modelo pequeño y bien pensado puede entrenarse una vez, con ayuda prestada, y luego vivir en un servidor modesto, responder a quien lo visite y no costar una fortuna cada mes.
 
-En nuestro caso, el plan es este:
+En nuestro caso, el plan era este, y así se ha cumplido en su primera mitad:
 
-- **Entrenamiento:** en la tarjeta gráfica gratuita de Kaggle, una plataforma que presta potencia de cálculo para aprender y experimentar. Usaremos dos tarjetas llamadas T4, con una cuota de unas 30 horas por semana y sesiones de hasta 12 horas seguidas.
-- **Despliegue:** en un servidor Oracle con procesador ARM de 4 núcleos. ARM es el tipo de procesador que llevan muchos móviles. Es decir: nada exótico. Diseñamos pensando en 16 gigabytes de memoria y 200 gigabytes de disco, que es un presupuesto modesto.
+- **Entrenamiento:** en la tarjeta gráfica gratuita de Kaggle, una plataforma que presta potencia de cálculo para aprender y experimentar, con dos tarjetas llamadas T4 y una cuota de unas 30 horas por semana. Ese entrenamiento **terminó el 29 de diciembre de 2026**: 11.444 pasos de 11.444 y 2.999.975.936 tokens leídos. Un token es un trozo de texto, como veremos en el capítulo 3.
+- **Despliegue:** en un servidor Oracle con procesador ARM de 4 núcleos. ARM es el tipo de procesador que llevan muchos móviles. Es decir: nada exótico. Diseñamos pensando en 16 gigabytes de memoria y 200 gigabytes de disco, que es un presupuesto modesto. A 29 de diciembre de 2026, ese despliegue está **en curso**.
 - **Truco para que quepa:** el modelo se guardará «cuantizado». Cuantizar es como comprimir una foto sin que se note mucho: el archivo ocupa menos y el ordenador trabaja más ligero. Lo explicaremos con calma más adelante.
 
-La consecuencia práctica es enorme: el coste de mantener ROOT despierto para que cualquiera lo pruebe es muy bajo. No dependemos de pagar cada respuesta a una gran empresa. El modelo será nuestro, vivirá en nuestro servidor y responderá desde ahí.
+La consecuencia práctica es enorme: el coste de mantener ROOT despierto para que cualquiera lo pruebe es muy bajo. No dependemos de pagar cada respuesta a una gran empresa. El modelo es nuestro y su despliegue en nuestro servidor está en curso.
 
 ## Todo con recursos gratuitos
 
 La segunda promesa del libro es igual de importante: **todo se hace con recursos gratuitos**.
 
-No hay una gran inversión detrás. No hay una sala llena de ordenadores. Hay una cuenta gratuita en Kaggle para entrenar, un servidor Oracle ya disponible para desplegar, textos de acceso libre para aprender a leer y código que se publica abiertamente.
+No hay una gran inversión detrás. No hay una sala llena de ordenadores. Hubo una cuenta gratuita en Kaggle para entrenar —y con ella se completó el entrenamiento—, hay un servidor Oracle ya disponible para desplegar, textos de acceso libre para aprender a leer y código que se publica abiertamente.
 
 El código del proyecto está en un repositorio público: **github.com/jpecinagithub/modelo-root**. Un repositorio es, sencillamente, una carpeta pública en internet donde se guarda el código y su historial de cambios. Allí hay solo código, no datos privados de nadie.
 
@@ -40,19 +40,19 @@ Gratuito no significa sin esfuerzo. Significa sin pagar por la potencia. El esfu
 
 ## Un diario de construcción, no un cuento cerrado
 
-Este libro es un diario de construcción real. No está escrito al final, cuando todo salió bien y los problemas se pueden maquillar. Está escrito mientras el proyecto avanza.
+Este libro es un diario de construcción real. No está escrito solo al final, cuando todo salió bien y los problemas se pueden maquillar. Nació mientras el proyecto avanzaba, y esta actualización sigue fechando cada etapa con honestidad.
 
-Por eso hay que fecharlo con honestidad: **a 27 de diciembre de 2026, el Modelo ROOT aún no está entrenado.**
-
-¿Qué existe ya en esa fecha? Existe el aula viva del proyecto, abierta en internet:
+La **primera edición, del 27 de diciembre de 2026**, se escribió con el modelo todavía sin entrenar. En aquella fecha existía ya el aula viva del proyecto, abierta en internet:
 
 **https://jpecina.duckdns.org/root/**
 
-En esa página ya funcionan la cabina de seguimiento, las lecciones, el probador del tokenizador, el explorador de la arquitectura, el laboratorio y las simulaciones. Todo eso lo explicaremos en seguida. Lo que todavía no existe es el modelo entrenado respondiendo en el chat. Por eso el chat del aula muestra un mensaje honesto: **«ROOT aún no ha nacido»**.
+En esa página ya funcionaban la cabina de seguimiento, las lecciones, el probador del tokenizador, el explorador de la arquitectura, el laboratorio y las simulaciones. Lo que todavía no existía era el modelo entrenado, y el chat del aula lo decía con un mensaje honesto: **«ROOT aún no ha nacido»**. El entrenamiento estaba entonces pendiente de las tarjetas gráficas gratuitas de Kaggle, con sus colas y sus esperas.
 
-Y ¿en qué punto está el entrenamiento? En una medición de humo en cola en Kaggle. La «medición de humo» es una prueba corta, como encender un aparato por primera vez solo para comprobar que no sale humo: sirve para medir a qué velocidad aprende el modelo antes de comprometerse con el entrenamiento completo. A finales de diciembre de 2026, las colas de Kaggle para usar las tarjetas gráficas gratuitas se han reportado con miles de personas esperando y esperas de decenas de horas. Así que el proyecto está, literalmente, haciendo cola.
+**Esta actualización es del 29 de diciembre de 2026, y el panorama ha cambiado: el entrenamiento está terminado.** ROOT completó sus 11.444 pasos y leyó 2.999.975.936 tokens. Su examen final de validación —textos que nunca estudió, como explicaremos— dio un error de **3,1707 en español y 3,1062 en inglés**. En el paso 100 ese error era de 6,2961 y 6,2752, respectivamente: la bajada es la huella medible de que aprendió. La mejor nota combinada registrada fue 3,1382, y el aula muestra la curva completa del aprendizaje en 115 puntos.
 
-Puede parecer extraño empezar un libro así, con el protagonista aún sin nacer. Pero es la manera más honesta de contar cómo se construye algo de verdad: con esperas, con medidas, con decisiones que se toman antes de saber si funcionarán. Cuando leas estas páginas, algunas cosas habrán avanzado. El aula seguirá ahí para comprobarlo.
+Lo que a 29 de diciembre sigue **en curso** es el despliegue en Oracle y la puesta en marcha del chat. Por eso este libro no inventa todavía ni la velocidad a la que responderá en el procesador corriente ni ejemplos de sus respuestas: cuando eso se mida, se contará medido.
+
+Contarlo así, con la fecha en cada afirmación, es la manera más honesta de narrar cómo se construye algo de verdad: con esperas, con medidas y con decisiones que se tomaron antes de saber si funcionarían.
 
 ## Lee este libro con la aplicación abierta
 
@@ -62,8 +62,8 @@ La idea es sencilla: cada vez que expliquemos algo, podrás tocarlo. Si hablamos
 
 En el aula encontrarás, entre otras cosas:
 
-- **La cabina:** el panel que sigue el entrenamiento en directo, con sus gráficas y sus números.
-- **El chat:** el lugar donde hablarás con ROOT cuando nazca. Hoy espera, y lo dice sin disimulo.
+- **La cabina:** el panel que siguió el entrenamiento, con sus gráficas y sus números; hoy guarda su curva completa de 115 puntos.
+- **El chat:** el lugar donde hablarás con ROOT. A 29 de diciembre de 2026 su despliegue está en curso.
 - **Las lecciones:** explicaciones cortas y ordenadas, pensadas para aprender paso a paso.
 - **El probador del tokenizador:** una herramienta para ver cómo se trocea cualquier texto que escribas.
 - **El explorador de arquitectura:** un recorrido visual por las piezas internas del modelo.
@@ -82,7 +82,8 @@ Antes de entrar en materia, dejemos la ficha del proyecto a la vista. No te preo
 | Capas | 12 |
 | Contexto | 1.024 piezas de texto a la vez |
 | Vocabulario | 32.768 piezas posibles |
-| Objetivo de lectura | 3.000 millones de piezas de texto |
+| Lectura completada | 2.999.975.936 piezas de texto (11.444 pasos, 29-12-2026) |
+| Validación final | Error 3,1707 en español / 3,1062 en inglés |
 | Mezcla de lectura | 55 % inglés, 35 % español, 10 % matemáticas, cero código |
 | Entrenamiento | GPU gratuita de Kaggle, 2 tarjetas T4 |
 | Despliegue | Servidor Oracle ARM de 4 núcleos, modelo cuantizado |
@@ -112,7 +113,7 @@ No necesitas saber programar para seguir el hilo principal. Habrá momentos en l
 
 También conviene decir lo que este libro no promete, para no crear falsas esperanzas.
 
-Este libro **no promete un asistente de frontera**. «De frontera» es como se llama a los modelos más avanzados del momento, los que escriben código complejo, razonan problemas difíciles y conversan casi como una persona experta. ROOT no será eso, ni lo pretende. Con 145 millones de parámetros y 3.000 millones de piezas de texto leídas, lo razonable —y esto es una estimación, no un resultado— es que aprenda a escribir español e inglés comprensibles, a continuar textos con cierta coherencia y a resolver cuentas sencillas. También se equivocará, se repetirá y a veces dirá cosas sin sentido. Eso forma parte del aprendizaje: ver dónde se rompe un modelo pequeño enseña más que admirar uno gigante desde lejos.
+Este libro **no promete un asistente de frontera**. «De frontera» es como se llama a los modelos más avanzados del momento, los que escriben código complejo, razonan problemas difíciles y conversan casi como una persona experta. ROOT no será eso, ni lo pretende. Con 145 millones de parámetros y casi 3.000 millones de piezas de texto leídas, el resultado medido hasta hoy es su nota de examen: error de validación de 3,1707 en español y 3,1062 en inglés, frente a 6,2961 y 6,2752 en el paso 100. Lo razonable —y esto sigue siendo una estimación hasta que el chat desplegado se pueda probar— es que escriba español e inglés comprensibles, continúe textos con cierta coherencia y resuelva cuentas sencillas. También se equivocará, se repetirá y a veces dirá cosas sin sentido. Eso forma parte del aprendizaje: ver dónde se rompe un modelo pequeño enseña más que admirar uno gigante desde lejos.
 
 Este libro tampoco es un manual para ganar dinero con inteligencia artificial, ni una guía de trucos para «hablar mejor» con un asistente comercial. Es otra cosa: un taller abierto. Entramos en la cocina, vemos los ingredientes, encendemos el horno prestado y aprendemos por qué el pan sube o no sube.
 
@@ -122,6 +123,6 @@ Y una última advertencia honesta: en este libro las estimaciones se etiquetan c
 
 El camino tiene un orden pensado para que nadie se pierda. Primero contaremos, en breve y sin tecnicismos sin explicar, cómo hemos llegado hasta aquí: la historia de la inteligencia artificial hasta los modelos de lenguaje de hoy. Después explicaremos qué es exactamente un modelo de lenguaje. Luego bajaremos a la primera pieza concreta: el *token*, el trocito de texto con el que trabaja el modelo. A partir de ahí, cada capítulo añadirá una pieza nueva, siempre apoyándose en la anterior.
 
-Piensa en ello como en montar una bicicleta en el salón de casa: primero miras el conjunto, luego separas las piezas en el suelo, y solo entonces empiezas a atornillar. Al final, la bicicleta —nuestro ROOT— debería rodar: entrenado en una tarjeta gráfica prestada y viviendo después, tan tranquilo, en un procesador corriente.
+Piensa en ello como en montar una bicicleta en el salón de casa: primero miras el conjunto, luego separas las piezas en el suelo, y solo entonces empiezas a atornillar. Al final, la bicicleta —nuestro ROOT— ya está montada y entrenada en una tarjeta gráfica prestada; a 29 de diciembre de 2026 se está poniendo a rodar, tan tranquila, en un procesador corriente.
 
 Esa es la raíz de la que habla el nombre. Empecemos por el principio: ¿cómo hemos llegado hasta aquí?

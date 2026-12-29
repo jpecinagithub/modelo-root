@@ -35,9 +35,9 @@ Una comparación ayuda:
 
 Para responder a una sola persona, el cocinero listo se basta. Para preparar millones de platos de práctica, necesitas la cocina llena de ayudantes.
 
-Por eso ROOT se entrena con GPU y se despliega sin ella. Nuestro servidor final, en Oracle, tiene 4 CPU de tipo ARM y un presupuesto de diseño de 16 GB de memoria y 200 GB de disco. No es una máquina potente. Es, a propósito, una máquina humilde. Si ROOT funciona ahí, cualquiera puede entender que no hace falta un centro de datos para usar un modelo pequeño ya entrenado.
+Por eso ROOT se entrenó con GPU y su despliegue, en curso el 29 de diciembre de 2026, se prepara sin ella. Nuestro servidor final, en Oracle, tiene 4 CPU de tipo ARM y un presupuesto de diseño de 16 GB de memoria y 200 GB de disco. No es una máquina potente. Es, a propósito, una máquina humilde. Si ROOT funciona ahí, cualquiera puede entender que no hace falta un centro de datos para usar un modelo pequeño ya entrenado.
 
-La velocidad a la que responderá en Oracle es todavía una **estimación**: calculamos entre 25 y 80 tokens por segundo, y habrá que medirla de verdad cuando el modelo exista. No es un dato, es una previsión etiquetada como tal.
+El entrenamiento terminó el 29 de diciembre de 2026. Ese mismo día, el despliegue en Oracle y el chat estaban en curso, así que este capítulo no inventa todavía una velocidad de respuesta en CPU: cuando se mida, será un dato; hasta entonces, no se presenta ninguna cifra como si lo fuera.
 
 ## El problema: no tenemos esa cocina
 
@@ -64,18 +64,20 @@ Conviene poner los números sobre la mesa, sin adornarlos:
 | Qué nos presta | Cuánto |
 |---|---|
 | Tarjetas gráficas | 2 GPU llamadas T4 |
-| Memoria de cada T4 | 16 GB |
+| Memoria de cada T4 | 16 GB nominales; 14,56 GiB disponibles en la práctica |
 | Tiempo gratuito | Unas 30 horas por semana |
-| Duración máxima de cada sesión | 12 horas o menos |
+| Duración de nuestras sesiones largas | 9,5 horas, límite propio que nos pusimos |
 | Espacio de trabajo | Unos 20 GB |
 
 Fíjate en lo que significan esos límites. No tenemos una máquina para siempre. Tenemos turnos. Como quien reserva una pista de pádel o una sala de estudio: entras, trabajas unas horas y, cuando se acaba tu turno, tienes que salir y dejar todo recogido.
 
-Por eso el entrenamiento de ROOT está pensado desde el principio para hacerse **por sesiones**. No es un único maratón sin interrupciones. Son varias jornadas encadenadas, y entre jornada y jornada hay que guardar el trabajo de forma que la siguiente pueda continuar exactamente donde terminó la anterior. De eso hablaremos mucho en el capítulo siguiente, porque es una de las claves del proyecto.
+Por eso el entrenamiento de ROOT se pensó desde el principio para hacerse **por sesiones**. No fue un único maratón sin interrupciones. Fueron varias jornadas encadenadas, y entre jornada y jornada hubo que guardar el trabajo de forma que la siguiente pudiera continuar exactamente donde terminó la anterior. De eso hablaremos mucho en el capítulo siguiente, porque es una de las claves del proyecto.
 
 También hay un requisito práctico: para usar las GPU de Kaggle hay que **verificar la cuenta con un número de teléfono**. Es una medida contra el abuso. Si cualquiera pudiera crear mil cuentas falsas, la cocina gratuita se llenaría de gente acaparando turnos. La verificación por teléfono es la manera de decir: «soy una persona real, dadme mi turno».
 
-En el momento de escribir estas líneas, el 27 de diciembre de 2026, Jon ya tiene su cuenta de Kaggle verificada. Ese paso, que parece menor, es en realidad la puerta de entrada a todo el entrenamiento.
+El 27 de diciembre de 2026, Jon ya tenía su cuenta de Kaggle verificada. Ese paso, que parece menor, fue en realidad la puerta de entrada a todo el entrenamiento.
+
+Antes de gastar horas de GPU, los datos se prepararon en CPU. Esa preparación llevó **1 hora y 41 minutos**, no tuvo cola y **no consumió cuota de GPU**. Es un detalle importante para la cuenta final: no todo el trabajo de un proyecto así sale del mismo bolsillo de horas.
 
 ## Un detalle con nombre raro: fp16
 
@@ -104,7 +106,7 @@ El origen del término viene de la electrónica y de la fontanería, según la h
 
 La idea es la misma: antes de la prueba grande, una prueba mínima que responda a la pregunta «¿esto, al menos, funciona?».
 
-Nuestra medición de humo tiene que comprobar cinco cosas:
+Nuestra medición de humo tenía que comprobar cinco cosas:
 
 1. **Que Kaggle nos asigna de verdad las GPU.** No basta con pedirlas; hay que ver que las dos T4 están ahí.
 2. **Que el código corre sin errores.** Que arranca, lee los datos y empieza a entrenar.
@@ -114,42 +116,84 @@ Nuestra medición de humo tiene que comprobar cinco cosas:
 
 Fíjate en que la prueba de humo no busca un modelo bueno. Busca información. Es como encender el horno de la cocina prestada durante diez minutos para comprobar que calienta, que no salta el automático y cuánto tarda en llegar a su temperatura. Nadie pretende servir la cena con esa prueba. Pero sin ella, la cena es una apuesta a ciegas.
 
-## La cola de diciembre de 2026
+## La cola y el primer tropiezo: 27 de diciembre de 2026
 
 Y aquí llega la parte que ningún libro bonito suele contar, pero que este libro sí va a contar, porque forma parte real del proceso gratuito.
 
-En diciembre de 2026, la demanda de GPU gratuitas en Kaggle se duplicó. Muchísima gente quiere usar la misma cocina prestada al mismo tiempo. Cuando eso pasa, Kaggle no te dice «no». Te pone en una **cola**.
+La primera medición de humo se lanzó **en lote** el 27 de diciembre de 2026. «En lote» quiere decir que dejas el trabajo encargado y Kaggle lo ejecuta cuando le toca, sin que estés delante mirando. Antes de arrancar, esperó en cola unas **2,5 horas**.
 
-Se han reportado posiciones en la cola superiores a 2.000. Y esperas de decenas de horas. Es decir: pides tu turno hoy y quizá te toque mañana, o pasado.
+La cola no gasta cuota de GPU: mientras esperas tu turno, no estás usando la cocina. Lo que gasta es el tiempo en que la GPU trabaja de verdad. En las sesiones siguientes, las colas fueron de aproximadamente **1 a 2 horas por sesión**, y tampoco consumieron cuota.
 
-Nuestra propia medición de humo estaba en cola el 27 de diciembre de 2026. A esa fecha, ROOT **todavía no ha nacido**: el modelo no está entrenado, no ha procesado ni un solo token de entrenamiento en serio. Todo lo que hay es el diseño, el código, los datos preparados y una prueba esperando turno.
+Cuando por fin arrancó aquella primera prueba, falló en el primer paso. El error tiene nombre técnico, **CUDA OOM**, que en lenguaje llano significa: «se acabó la memoria de la tarjeta». Habíamos pedido un micro-lote de **16 secuencias de 1.024 tokens** y el mecanismo de atención pidió **896 MiB más** cuando ya había **13,98 GiB usados de los 14,56 GiB** disponibles en la T4. No cabía. Así de simple y así de rotundo.
 
-¿Es frustrante? Sí. ¿Es un fracaso? No. Es el precio de lo gratuito. Cuando algo es gratis y útil, hay cola. Pasa en la sanidad, pasa en las bibliotecas en época de exámenes y pasa con las GPU.
+¿Es frustrante? Sí. ¿Es un fracaso? No. Es exactamente para lo que sirve una prueba de humo: descubrir en pequeño lo que habría dolido descubrir en grande. El error nos dijo, con números, que aquella configuración no cabía en la cocina prestada.
 
-Contarlo así, tal cual, es importante por dos razones. La primera es la honestidad: este libro no quiere venderte que entrenar un modelo es apretar un botón y esperar cinco minutos. La segunda es práctica: si algún día haces tu propio proyecto con recursos gratuitos, la cola no debe pillarte por sorpresa. Debe estar en tu plan desde el primer día, como la lluvia en un viaje al norte.
+## La vía interactiva, vigilada con Jon
 
-## La regla de decisión después del humo
+Después del tropiezo cambiamos de método: en vez de dejar el trabajo en lote y esperar, hicimos las mediciones por la **vía interactiva y vigilada con Jon**, mirando los resultados paso a paso.
 
-La medición de humo no es solo una comprobación. Es el dato que decide el tamaño final del entrenamiento.
+La primera medición dio **10.921 tokens por segundo**. Era un ritmo demasiado bajo para el plan: a esa velocidad, los 3.000 millones de tokens no habrían cabido en las horas gratuitas.
 
-Antes de medir, trabajamos con una **estimación**: creemos que las dos T4 procesarán entre 25.000 y 45.000 tokens por segundo. Si esa estimación se cumple, entrenar con 3.000 millones de tokens llevaría entre 19 y 33 horas de GPU. Con una cuota de unas 30 horas semanales, eso cabe en unos tres días de sesiones encadenadas, que es el objetivo del proyecto.
+Había que optimizar. El problema estaba en cómo se calculaba la atención. ROOT usa una variante llamada **GQA**, en la que varias «cabezas» de atención comparten parte del trabajo para ahorrar memoria. En las T4, que son de una generación llamada Turing, esa variante caía en el camino lento de cálculo, el llamado *backend* matemático, en vez de usar el camino rápido, conocido como **SDPA**.
 
-Pero una estimación no es un hecho. Por eso hay una regla de decisión escrita antes de conocer el resultado, para no improvisar después:
+La solución fue repetir las piezas compartidas —las que en la jerga se llaman K y V— para que el cálculo pudiera ir por el camino rápido, y añadir además una optimización llamada **compile**, que prepara el código para ejecutarse más deprisa. Probamos variantes y los ritmos medidos fueron estos:
 
-- **Tokens de entrenamiento = el menor de estos dos números: 3.000 millones, o el ritmo medido multiplicado por 26 horas.**
-- Si el ritmo medido es **menor de 22.000 tokens por segundo**, hay que valorar bajar el modelo a una versión de unos 111 millones de parámetros, más pequeña y más rápida de entrenar.
+| Variante probada | Ritmo medido |
+|---|---:|
+| Medición inicial | 10.921 tokens/s |
+| Primera variante | 11.413 tokens/s |
+| Segunda variante | 20.824 tokens/s |
+| Tercera variante | 20.803 tokens/s |
+| Variante final, con SDPA y compile | 28.375 tokens/s |
 
-Traducido a lenguaje llano: si la cocina resulta más lenta de lo previsto, no fingimos que no pasa nada ni estiramos el calendario sin fin. Recortamos la receta. O entrenamos con menos tokens, o hacemos un modelo algo más pequeño. Entregar a tiempo algo real vale más que prometer algo perfecto que nunca llega.
+Pasamos de unos 11.000 a más de 28.000 tokens por segundo sin cambiar el modelo. Y esa es la decisión que importa: **se mantuvo el modelo de 144.988.032 parámetros y se mantuvo el objetivo de 3.000 millones de tokens**. No hubo que recortar la receta ni hacer un modelo más pequeño. Hubo que cocinar mejor en la misma cocina.
 
-Esta regla también protege contra el optimismo. Es muy fácil, cuando un proyecto ilusiona, decir «seguro que va rápido». La regla dice lo contrario: primero medimos, luego decidimos, y la decisión ya está escrita.
+La configuración final quedó así: **262.144 tokens por paso**, con micro-lote de **8**, acumulación de **16** y **11.444 pasos** en total. La velocidad de aprendizaje fue de **6e-4** —es decir, 0,0006—, con calentamiento de 200 pasos y bajada en coseno hasta el 10 % de ese valor. Cada 100 pasos, examen de validación en español y en inglés por separado. Y el checkpoint, la foto completa del entrenamiento, se guardaba de forma **atómica** —de una vez, sin dejar fotos a medias— para poder reanudar exactamente donde se había parado. De todo esto habla el capítulo siguiente.
+
+## La cadena en lote, autorizada aunque Jon estuviera fuera
+
+Con la configuración ya medida, Jon autorizó expresamente lanzar el entrenamiento como una **cadena en lote**, aunque él estuviera fuera. No fue una decisión automática ni un descuido: fue una autorización clara, con reglas claras.
+
+Las reglas de la cadena eran estas:
+
+- **Vigilancia cada 30 minutos**, para comprobar que todo seguía en marcha.
+- **Nunca dos sesiones de GPU a la vez.** Un relevo cada vez, sin solapar turnos.
+- **Nunca cancelar por la cola.** Si una sesión esperaba turno, se la dejaba esperar: la cola no gasta cuota.
+- **Las sesiones a partir de la segunda abortaban si no llegaba el checkpoint** de la anterior. Sin testigo, no hay relevo: mejor parar que entrenar desde un punto equivocado.
+
+Con esas reglas, la cadena corrió sesión a sesión entre el 27 y el 29 de diciembre de 2026, y el entrenamiento se cerró el **29 de diciembre**, en el paso **11.444 de 11.444**, con **2.999.975.936 tokens** procesados. El capítulo siguiente cuenta cada relevo con sus cifras.
+
+## La tesis de este capítulo: las 30 horas dieron tiempo
+
+Aquí está la idea central que Jon quiere que quede clara, porque es la lección práctica de todo el proyecto: **las aproximadamente 30 horas gratuitas semanales de Kaggle dieron tiempo para entrenar ROOT con el plan gratuito**. No hizo falta pagar computación. Hizo falta medir, optimizar y encadenar bien las sesiones.
+
+La cuenta estimada del gasto de cuota es esta:
+
+| Concepto | Horas de GPU estimadas |
+|---|---:|
+| Mediciones interactivas | ~0,5 h |
+| Tres sesiones largas, con límite propio de 9,5 h cada una | el grueso de la cuota |
+| Sesión corta final | ~1,3 h |
+| **Total** | **en torno a las ~30 h gratuitas: cupo y ninguna sesión se cortó por cuota** |
+
+Fíjate en lo que **no** está en esa tabla. Las colas —unas 2,5 horas en la prueba de humo y de 1 a 2 horas por sesión después— no consumieron cuota. La preparación de datos en CPU, 1 hora y 41 minutos, tampoco contó como GPU. Lo que contó fue solo el tiempo de cocina de verdad.
+
+Durante las sesiones, el ritmo real se movió entre unos **29.000 y 30.600 tokens por segundo**, incluso algo por encima de los 28.375 medidos en la prueba interactiva. A ese ritmo, los 3.000 millones de tokens cabían en la cuota semanal. Justo, pero cabían.
+
+Había además una red de seguridad: la cuota se renovaba el **sábado 2 de enero de 2027 a la 01:00, hora de Madrid**. Si algo se hubiera torcido, se habría podido esperar a la renovación y terminar entonces sin perder lo avanzado, gracias a los checkpoints. No hizo falta usarla. El entrenamiento terminó el 29 de diciembre, dentro de la misma semana y dentro del plan gratuito.
+
+Esa es la moraleja honesta: lo gratuito no fue gratis en esfuerzo. Hubo cola, hubo un error de memoria, hubo que optimizar y hubo que vigilar la cadena cada media hora. Pero en dinero de computación, el coste fue cero, y las horas prestadas alcanzaron.
 
 ## Lo que debes recordar de este capítulo
 
 - Entrenar necesita GPU porque son millones de ejercicios a la vez; desplegar no, porque es responder de uno en uno.
-- Kaggle presta gratis 2 GPU T4 de 16 GB, unas 30 horas por semana, en sesiones de 12 horas como máximo.
+- Kaggle presta gratis 2 GPU T4 y unas 30 horas por semana; nuestras sesiones largas tuvieron un límite propio de 9,5 horas.
 - Las T4 no admiten bf16, así que ROOT usa fp16, la otra forma corta de escribir los números.
-- Antes de entrenar en serio se hace una medición de humo: comprobar que todo funciona y medir la velocidad real.
-- En diciembre de 2026 hay cola, con posiciones reportadas por encima de 2.000. Nuestra prueba esperaba turno el 27 de diciembre de 2026.
-- Tras el humo se aplica una regla escrita: ajustar los tokens al ritmo real, y valorar un modelo de 111 millones si el ritmo es menor de 22.000 tokens por segundo.
+- La preparación de datos en CPU llevó 1 hora y 41 minutos, sin cola y sin consumir cuota de GPU.
+- La prueba de humo en lote esperó unas 2,5 horas de cola el 27 de diciembre de 2026 y falló en el primer paso por falta de memoria: micro-lote 16×1.024, con 13,98 GiB usados de 14,56 GiB.
+- Por la vía interactiva vigilada con Jon pasamos de 10.921 a 28.375 tokens por segundo optimizando la atención (SDPA repitiendo KV) y con compile, manteniendo los 144.988.032 parámetros y el objetivo de 3.000 millones de tokens.
+- La cadena en lote fue autorizada por Jon aunque estuviera fuera, con vigilancia cada 30 minutos, nunca dos sesiones de GPU a la vez, nunca cancelar por la cola y aborto si no llegaba el checkpoint.
+- La cuenta quedó en torno a las aproximadamente 30 horas gratuitas y ninguna sesión se cortó por cuota: las colas y la CPU no consumieron cuota, y la renovación del sábado 2 de enero de 2027 a la 01:00 de Madrid no hizo falta.
+- El entrenamiento se cerró el 29 de diciembre de 2026: paso 11.444 de 11.444 y 2.999.975.936 tokens.
 
-La cocina está pedida. Ahora toca entender qué pasa dentro cuando por fin nos dan el turno.
+La cocina prestada dio de sí. Ahora toca mirar qué pasó dentro, relevo a relevo.

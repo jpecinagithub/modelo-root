@@ -12,6 +12,8 @@ Un parámetro es, simplemente, un número ajustable. Nada más misterioso que es
 
 Cuando alguien dice «este modelo tiene 145 millones de parámetros», en realidad está diciendo: «esta mesa de mezclas tiene 145 millones de mandos». El Modelo ROOT, el protagonista de este libro, tiene exactamente 144.988.032 parámetros. Casi 145 millones de numeritos ajustables.
 
+Un dato que ayuda a imaginar dónde están esos mandos: solo la tabla de fichas de su vocabulario —32.768 tokens, cada uno con una ficha de 896 números, como veremos en el capítulo siguiente— suma 32.768 × 896 = **29.360.128 parámetros**, aproximadamente **una quinta parte** de todos los mandos del modelo. Es decir: una de cada cinco ruedecillas de la mesa sirve para representar las piezas del idioma; las demás hacen el trabajo de mirar y pensar.
+
 Pero antes de llegar a los 145 millones, conviene empezar por el principio. Por una sola neurona artificial. Por un solo puñado de mandos.
 
 ## El perceptrón: una decisión muy sencilla
@@ -101,7 +103,7 @@ Un perceptrón con tres entradas tiene cuatro parámetros: tres pesos y un sesgo
 
 Una red pequeña, con unas decenas de neuronas en dos o tres capas, puede tener unos miles de parámetros. Ya no se ajusta a mano: hace falta un programa que gire los mandos siguiendo una regla automática.
 
-ROOT tiene 144.988.032 parámetros. Dicho de otro modo: si cada parámetro fuera un mando físico y tardaras un segundo en girar cada uno, necesitarías más de cuatro años y medio sin dormir para dar una sola vuelta completa a la mesa. Y el entrenamiento da miles de vueltas, ajustando todos los mandos un poquito en cada una.
+ROOT tiene 144.988.032 parámetros. Dicho de otro modo: si cada parámetro fuera un mando físico y tardaras un segundo en girar cada uno, necesitarías más de cuatro años y medio sin dormir para dar una sola vuelta completa a la mesa. Y el entrenamiento dio miles de vueltas: terminó el 29 de diciembre de 2026, tras **11.444 pasos** en los que todos los mandos se ajustaron un poquito cada vez, leyendo en total 2.999.975.936 tokens.
 
 Esa regla tiene nombre: **descenso de gradiente**. Y merece su propia explicación, porque es el motor de todo el aprendizaje.
 
@@ -119,15 +121,17 @@ La «posición» en la colina es la posición de todos los mandos a la vez. Cada
 
 El **gradiente** es el tanteo con los pies: un cálculo que nos dice, para cada mando, si girarlo un poco hacia un lado aumentaría o reduciría el error, y con qué intensidad. Y el **descenso** es dar el paso: girar cada mando un poquito en la dirección que reduce el error.
 
+En ROOT, esa bajada se puede ver con números reales. El error de validación —el examen con textos nunca estudiados— era de 6,2961 en español y 6,2752 en inglés en el paso 100, y acabó en **3,1707 y 3,1062** al final del entrenamiento. La curva completa de la bajada, con 115 puntos, está dibujada en el aula: https://jpecina.duckdns.org/root/. No fue una caída en picado, sino lo que promete la analogía: miles de pasitos cuesta abajo, cada uno pequeño, hasta llegar mucho más abajo de donde se empezó.
+
 El tamaño del paso importa mucho. Si los pasos son enormes, podemos saltar por encima del valle y acabar en la ladera contraria, peor que antes. Si son diminutos, tardaremos una eternidad en bajar. Encontrar un buen tamaño de paso es parte del arte de entrenar modelos, y en el aula viva puedes verlo con tus propios ojos en la simulación correspondiente: pasos demasiado grandes que rebotan, pasos demasiado pequeños que avanzan a cámara lenta, y pasos bien elegidos que descienden con elegancia.
 
 ## Lo que debes llevarte de este capítulo
 
-- Un **parámetro** es un número ajustable, como un mando de una mesa de mezclas. ROOT tiene 144.988.032.
+- Un **parámetro** es un número ajustable, como un mando de una mesa de mezclas. ROOT tiene 144.988.032; 29.360.128 de ellos —una quinta parte— son las fichas de su vocabulario de 32.768 tokens.
 - El **perceptrón** es la neurona artificial más simple: multiplica entradas por pesos, suma, y decide sí o no.
 - Una sola neurona solo puede trazar una línea recta; por eso no puede resolver el problema **XOR**.
 - Las **capas** de neuronas combinan ideas simples en ideas complejas. ROOT tiene 12 capas.
-- Aprender es ajustar los mandos a partir de ejemplos y errores, bajando paso a paso la colina del error: el **descenso de gradiente**.
+- Aprender es ajustar los mandos a partir de ejemplos y errores, bajando paso a paso la colina del error: el **descenso de gradiente**. En ROOT fueron 11.444 pasos, y el error de validación bajó de unos 6,29 a 3,1707 en español y 3,1062 en inglés.
 - En el aula viva puedes tocar todo esto: https://jpecina.duckdns.org/root/
 
 En el próximo capítulo abriremos la caja y miraremos la arquitectura completa de ROOT, pieza a pieza: cómo entran las palabras, cómo se miran unas a otras y cómo sale, al final, la predicción de la siguiente palabra.
