@@ -190,3 +190,15 @@ enero con el PC cerrado: todo en lote vía API, sin él.
   torpe con mezclas ES/EN y bucles; muestras reales en
   `checkpoints.json`. Siguiente fase solo si Jon la pide: ajuste por
   instrucciones.
+
+## Corrección tokenizador (2026-12-29, tras prueba de Jon)
+
+- El chat escribía ensalada: la conversión GGUF y el aula usaban el
+  tokenizador provisional de la primera oleada, no el definitivo de
+  la sesión de datos (solo 345/32.768 piezas con el mismo id).
+  Diagnóstico completo con números en `docs/diagnostico-tokenizador.md`.
+- Corregido: tokenizador definitivo en `server/data/tokenizer.json`
+  y en Oracle, GGUF Q8_0 reconvertido (155.295.552 bytes, sha256
+  8b78789c…be3f2), servicios reiniciados, muestras y diario (20
+  entradas) actualizados, verificado desde fuera (118 tok/s ES/EN,
+  texto coherente). El modelo y el entrenamiento estaban bien.
