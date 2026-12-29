@@ -37,7 +37,7 @@ Para responder a una sola persona, el cocinero listo se basta. Para preparar mil
 
 Por eso ROOT se entrenó con GPU y su despliegue, completado el 29 de diciembre de 2026, funciona sin ella. Nuestro servidor final, en Oracle, tiene 4 CPU de tipo ARM y un presupuesto de diseño de 16 GB de memoria y 200 GB de disco. No es una máquina potente. Es, a propósito, una máquina humilde. Si ROOT funciona ahí, cualquiera puede entender que no hace falta un centro de datos para usar un modelo pequeño ya entrenado.
 
-El entrenamiento terminó el 29 de diciembre de 2026. Ese mismo día se completaron el despliegue en Oracle y el chat, y la velocidad de respuesta en CPU ya es un dato medido, no una estimación: 105,7 tokens por segundo en español y 109,2 en inglés a través del chat público, con unos 216 MiB de RAM del servicio de inferencia.
+El entrenamiento terminó el 29 de diciembre de 2026. Ese mismo día se completaron el despliegue en Oracle y el chat, y la velocidad de respuesta en CPU ya es un dato medido, no una estimación: unos 118 tokens por segundo en español e inglés a través del chat público, con unos 216 MiB de RAM del servicio de inferencia.
 
 ## El problema: no tenemos esa cocina
 

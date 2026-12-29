@@ -40,7 +40,7 @@ Proceso en el que el modelo lee enormes cantidades de texto e intenta predecir c
 
 ## GGUF
 
-Formato de fichero en el que viaja el modelo ya cuantizado, con sus parámetros, su arquitectura y su tokenizador empaquetados juntos. Es el formato habitual para ejecutar modelos en ordenadores normales con programas como llama.cpp. En ROOT el GGUF real es Q8_0, de 155.297.280 bytes y 110 tensores, desplegado en el servidor Oracle el 29 de diciembre de 2026.
+Formato de fichero en el que viaja el modelo ya cuantizado, con sus parámetros, su arquitectura y su tokenizador empaquetados juntos. Es el formato habitual para ejecutar modelos en ordenadores normales con programas como llama.cpp. En ROOT el GGUF real es Q8_0, de 155.295.552 bytes y 110 tensores, desplegado en el servidor Oracle el 29 de diciembre de 2026.
 
 ## Inferencia
 
@@ -72,7 +72,7 @@ Número que mide cuánto se equivoca el modelo al predecir el siguiente token. C
 
 ## Q4 y Q8
 
-Niveles de cuantización. En Q8 cada parámetro ocupa aproximadamente un byte; en Q4, medio byte de media. El GGUF real de ROOT en Q8_0 ocupa 155.297.280 bytes; Q4_K_M es imposible porque su dimensión 896 no es múltiplo de 256.
+Niveles de cuantización. En Q8 cada parámetro ocupa aproximadamente un byte; en Q4, medio byte de media. El GGUF real de ROOT en Q8_0 ocupa 155.295.552 bytes; Q4_K_M es imposible porque su dimensión 896 no es múltiplo de 256.
 
 ## Safetensors
 
@@ -92,7 +92,7 @@ Trocito de texto con el que trabaja el modelo: puede ser una palabra entera, par
 
 ## Tokenizador
 
-La tabla y las reglas que convierten texto en tokens, y tokens de nuevo en texto. El de ROOT tiene un vocabulario de 32.768 piezas posibles. Sin tokenizador, el modelo no sabría ni qué le estás diciendo.
+La tabla y las reglas que convierten texto en tokens, y tokens de nuevo en texto. El de ROOT tiene un vocabulario de 32.768 piezas posibles. Sin tokenizador, el modelo no sabría ni qué le estás diciendo. Y con el tokenizador equivocado, tampoco: el primer despliegue de ROOT usó uno provisional del mismo tamaño —solo 345 piezas compartían número con el definitivo— y el modelo respondió ensalada hasta que se corrigió. Dos ficheros con el mismo tamaño no son el mismo fichero.
 
 ## Transformer
 

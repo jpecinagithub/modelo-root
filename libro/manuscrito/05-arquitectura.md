@@ -95,7 +95,7 @@ Ese plano ya no es solo un plano: es el modelo que terminó de entrenar el 29 de
 
 ## Compatible con Llama, y por qué importa
 
-ROOT sigue las mismas convenciones que la familia de modelos **Llama**, muy conocida en el mundo abierto. Es una decisión práctica: al hablar el mismo «idioma» de planos, puede usar herramientas ya existentes como **llama.cpp**, que ejecuta modelos en ordenadores normales con el formato **GGUF**, sin inventar un reproductor nuevo. Esa es justamente la vía del despliegue en Oracle completado el 29 de diciembre de 2026; su velocidad real en el procesador corriente se midió a través del chat público: 105,7 tokens por segundo en español y 109,2 en inglés.
+ROOT sigue las mismas convenciones que la familia de modelos **Llama**, muy conocida en el mundo abierto. Es una decisión práctica: al hablar el mismo «idioma» de planos, puede usar herramientas ya existentes como **llama.cpp**, que ejecuta modelos en ordenadores normales con el formato **GGUF**, sin inventar un reproductor nuevo. Esa es justamente la vía del despliegue en Oracle completado el 29 de diciembre de 2026; su velocidad real en el procesador corriente se midió a través del chat público: unos 118 tokens por segundo en español e inglés.
 
 ## La alternativa pequeña: 111 millones
 

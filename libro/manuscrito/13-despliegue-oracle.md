@@ -32,7 +32,7 @@ Esto impone una regla de convivencia muy sencilla: **ROOT tiene que ser un buen 
 - No puede llenar el disco de ficheros temporales.
 - Si algo falla en ROOT, no debe tumbar lo demás.
 
-Por eso el diseño es tan conservador. Y las cifras ya son medidas, no estimaciones: fichero GGUF Q8_0 de 155.297.280 bytes con 110 tensores, y unos 216 MiB de RAM del servicio de inferencia tras generar. Q4_K_M quedó descartado porque la dimensión 896 de ROOT no es múltiplo de 256. Frente a un presupuesto de 16 GB de RAM, eso es una habitación pequeña en una casa grande. Queda margen de sobra para los demás servicios y para los picos inesperados.
+Por eso el diseño es tan conservador. Y las cifras ya son medidas, no estimaciones: fichero GGUF Q8_0 de 155.295.552 bytes con 110 tensores, y unos 216 MiB de RAM del servicio de inferencia tras generar. Q4_K_M quedó descartado porque la dimensión 896 de ROOT no es múltiplo de 256. Frente a un presupuesto de 16 GB de RAM, eso es una habitación pequeña en una casa grande. Queda margen de sobra para los demás servicios y para los picos inesperados.
 
 ## Desplegar en serio, pero solo con CPU
 
@@ -64,7 +64,7 @@ Además hay límites sensatos:
 
 ## ¿A qué velocidad escribe? Ya está medido
 
-La pregunta del millón ya tiene respuesta medida. La estimación previa era de 25 a 80 tokens por segundo en el procesador ARM. La medida real, a través del chat público con el modelo de verdad, fue mejor: **105,7 tokens por segundo en español y 109,2 en inglés**, con unos 216 MiB de RAM del servicio de inferencia tras generar.
+La pregunta del millón ya tiene respuesta medida. La estimación previa era de 25 a 80 tokens por segundo en el procesador ARM. La medida real, a través del chat público con el modelo de verdad, fue mejor: **unos 118 tokens por segundo en español e inglés**, con unos 216 MiB de RAM del servicio de inferencia tras generar.
 
 Para que te hagas una idea, un token viene a ser unas tres cuartas partes de una palabra en español, así que hablamos de unas 80 palabras por segundo: más rápido de lo que la mayoría de la gente lee. La sensación es de respuesta fluida, casi inmediata, y todo ello con 2 CPU y sin tarjeta gráfica.
 
@@ -76,11 +76,11 @@ El aula ya funciona y puedes visitarla hoy mismo en esta dirección:
 
 **https://jpecina.duckdns.org/root/**
 
-Allí encontrarás la aplicación educativa que acompaña a este libro: la cabina con la curva real de entrenamiento —115 puntos—, las siete lecciones, el probador de tokenizador, el explorador de arquitectura, el laboratorio, las simulaciones y el diario, que ya suma 19 entradas en español e inglés. Vive en su contenedor, detrás del portero nginx, en el mismo servidor del que estamos hablando.
+Allí encontrarás la aplicación educativa que acompaña a este libro: la cabina con la curva real de entrenamiento —115 puntos—, las siete lecciones, el probador de tokenizador, el explorador de arquitectura, el laboratorio, las simulaciones y el diario, que ya suma 20 entradas en español e inglés. Vive en su contenedor, detrás del portero nginx, en el mismo servidor del que estamos hablando.
 
 ¿Y el chat con el modelo? Se abrió el 29 de diciembre de 2026, etiquetado con honestidad: modelo base, paso 11.444, 2.999.975.936 tokens, validación ES 3,17 / EN 3,11, continúa texto y no está ajustado a instrucciones, así que puede no obedecer. Nada de respuestas fingidas ni de un modelo ajeno disfrazado de ROOT. Esa transparencia es parte del diseño, no un descuido.
 
-Sus primeras respuestas reales fueron torpes, con mezclas de idiomas y bucles: fragmentos como «La raíz del, un memory, un vur, c vur…» en español o «a,ro, c, d, e, f,et,un, gra…» en inglés. No es un fallo del despliegue —la conversión se verificó contra una pasada independiente y los cinco tokens más probables coincidieron—; es un modelo base de 145 millones de parámetros al nacer. El ajuste por instrucciones sería la fase siguiente, solo si Jon lo pide.
+Sus primeras respuestas reales fueron ensalada —«La raíz del, un memory, un vur, c vur…» en español; «a,ro, c, d, e, f,et,un, gra…» en inglés— y al principio se atribuyeron a la torpeza de un modelo base pequeño. Jon dijo «Esto no tiene mucho sentido» y tenía razón: era un fallo nuestro de despliegue. La conversión había usado el tokenizador provisional de la primera oleada en vez del definitivo de la sesión de datos; ambos con 32.768 piezas, pero solo 345 con el mismo número de identidad. La pérdida desplegada era 7,43/7,32 frente a la validación 3,17/3,11; con el tokenizador definitivo cayó a 2,63/2,32 y el GGUF corregido midió 2,84/2,31. Desde la corrección, el mismo día, ROOT continúa texto coherente en los dos idiomas. Sigue siendo un modelo base: puede caer en bucles si genera mucho y no obedece instrucciones. El ajuste por instrucciones sería la fase siguiente, solo si Jon lo pide.
 
 ## Coste cero como filosofía
 
@@ -118,8 +118,8 @@ Nada de esto invalida el enfoque. Solo lo sitúa en su sitio: los recursos gratu
 - Comparte casa con otros servicios, así que está diseñada para ser buena vecina: poco consumo y aislamiento en su contenedor.
 - El modelo se sirve solo con CPU, con llama.cpp en 127.0.0.1:3971, 2 CPU y límite de 1 GB, nginx de portero y la inferencia sin exponer a internet; cola de 1 y límites por IP.
 - Habrá una cola de un usuario y límites sensatos, suficientes para un aula.
-- Medido de verdad: GGUF Q8_0 de 155.297.280 bytes y 110 tensores, 105,7 tokens por segundo en español y 109,2 en inglés, unos 216 MiB de RAM.
-- El entrenamiento y el despliegue terminaron el 29 de diciembre de 2026; el aula vive en https://jpecina.duckdns.org/root/, con curva real de 115 puntos, diario de 19 entradas ES/EN y chat abierto con etiqueta de modelo base, tokens y pérdidas.
+- Medido de verdad: GGUF Q8_0 de 155.295.552 bytes y 110 tensores, unos 118 tokens por segundo en español e inglés, unos 216 MiB de RAM.
+- El entrenamiento y el despliegue terminaron el 29 de diciembre de 2026; el aula vive en https://jpecina.duckdns.org/root/, con curva real de 115 puntos, diario de 20 entradas ES/EN y chat abierto con etiqueta de modelo base, tokens y pérdidas.
 - Todo el proyecto cuesta cero euros, aceptando los límites de lo gratuito: colas, cuotas y sin garantías.
 
 En el siguiente capítulo entraremos en esa aula y la recorreremos pieza a pieza, para que sepas cómo usarla junto a este libro.

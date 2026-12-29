@@ -37,7 +37,7 @@ En el mundo de los modelos pequeños hay una forma muy extendida de nombrar esto
 - **Q8** significa, a grandes rasgos, guardar cada parámetro usando 8 bits. Un bit es la unidad más pequeña de información: un interruptor que puede estar encendido o apagado. Ocho bits forman un byte. Es decir, en Q8 cada parámetro ocupa aproximadamente 1 byte, la mitad que en el formato de entrenamiento.
 - **Q4** significa guardar cada parámetro usando, de media, unos 4 bits. Es decir, medio byte. La cuarta parte del tamaño original.
 
-Hagamos las cuentas para ROOT. Al principio fueron estimaciones calculadas a partir del número de parámetros; el 29 de diciembre de 2026 Jon autorizó abrir el *checkpoint* final y convertirlo a GGUF, y ya hay tamaño real medido: el fichero Q8_0 ocupa 155.297.280 bytes, con 110 tensores, del paso 11.444. La estimación de unos 154 MB se quedó muy cerca.
+Hagamos las cuentas para ROOT. Al principio fueron estimaciones calculadas a partir del número de parámetros; el 29 de diciembre de 2026 Jon autorizó abrir el *checkpoint* final y convertirlo a GGUF, y ya hay tamaño real medido: el fichero Q8_0 ocupa 155.295.552 bytes, con 110 tensores, del paso 11.444. La estimación de unos 154 MB se quedó muy cerca.
 
 | Formato | Bytes por parámetro (aprox.) | Tamaño estimado de ROOT |
 |---|---|---|
@@ -60,7 +60,7 @@ La experiencia acumulada con modelos de todos los tamaños dice algo muy tranqui
 
 A cambio, la ganancia es enorme: el fichero ocupa la mitad o la cuarta parte, se carga antes, cabe en memorias pequeñas y, sobre todo, **escribe mucho más rápido** en un procesador normal.
 
-Para ROOT, la conversión real eligió Q8_0 como versión fiel y tranquila. La versión ligera Q4_K_M resultó imposible: los bloques de ese formato exigen dimensiones múltiplo de 256, y la dimensión de ROOT es 896, que no lo es. Es una lección bonita de este proyecto: una decisión de arquitectura tomada al principio —896— cierra una puerta de cuantización al final. No pasa nada grave: el Q8_0 real ocupa 155.297.280 bytes, casi sin pérdida, y en el servidor la diferencia de tamaño es irrelevante.
+Para ROOT, la conversión real eligió Q8_0 como versión fiel y tranquila. La versión ligera Q4_K_M resultó imposible: los bloques de ese formato exigen dimensiones múltiplo de 256, y la dimensión de ROOT es 896, que no lo es. Es una lección bonita de este proyecto: una decisión de arquitectura tomada al principio —896— cierra una puerta de cuantización al final. No pasa nada grave: el Q8_0 real ocupa 155.295.552 bytes, casi sin pérdida, y en el servidor la diferencia de tamaño es irrelevante.
 
 ## GGUF: la caja donde viaja el modelo
 
@@ -114,11 +114,11 @@ Un modelo grande, sin cuantizar, necesita una tarjeta gráfica porque sus parám
 ROOT juega en otra liga:
 
 - Es pequeño: casi 145 millones de parámetros, no miles de millones.
-- Cuantizado en Q8_0, su fichero real ocupa 155.297.280 bytes; Q4_K_M es imposible porque su dimensión 896 no es múltiplo de 256.
+- Cuantizado en Q8_0, su fichero real ocupa 155.295.552 bytes; Q4_K_M es imposible porque su dimensión 896 no es múltiplo de 256.
 - Su memoria de trabajo medida tras generar fue de unos 216 MiB de RAM del servicio de inferencia.
 - Su contexto es de 1.024 tokens, suficiente para conversar y aprender, sin disparar los cálculos.
 
-Con esos números, un procesador normal de servidor puede recorrer el modelo entero muchas veces por segundo. La estimación previa era de 25 a 80 tokens por segundo; la medida real, a través del chat público en el servidor de Jon, fue mejor: 105,7 tokens por segundo en español y 109,2 en inglés. En el capítulo siguiente hablaremos de ese servidor.
+Con esos números, un procesador normal de servidor puede recorrer el modelo entero muchas veces por segundo. La estimación previa era de 25 a 80 tokens por segundo; la medida real, a través del chat público en el servidor de Jon, fue mejor: unos 118 tokens por segundo en español e inglés. En el capítulo siguiente hablaremos de ese servidor.
 
 Y eso, para un proyecto que quiere ser una raíz —un fundamento para aprender—, es exactamente lo que buscamos: que un modelo así pueda funcionar en hardware corriente, sin pedir permiso a nadie ni pagar una factura mensual.
 

@@ -63,7 +63,7 @@ El aula de ROOT, en https://jpecina.duckdns.org/root/, ya está viva, con la cur
 Sus características están pensadas para enseñar, no para impresionar:
 
 - **Respuesta en streaming, token a token.** La idea es que las palabras vayan apareciendo una a una, tal como el modelo las genera. No hay truco: se verá el ritmo real de generación, con sus pausas. Es la diferencia entre ver una foto y ver la película.
-- **Métricas reales de velocidad, ya medidas.** La estimación previa era de 25 a 80 tokens por segundo; la medida real a través del chat público fue mejor: 105,7 tokens por segundo en español y 109,2 en inglés, con unos 216 MiB de RAM del servicio de inferencia.
+- **Métricas reales de velocidad, ya medidas.** La estimación previa era de 25 a 80 tokens por segundo; la medida real a través del chat público fue mejor: unos 118 tokens por segundo en español e inglés, con unos 216 MiB de RAM del servicio de inferencia.
 - **Historial en el navegador.** El diseño guarda la conversación en tu propio navegador, no en una cuenta ni en una base de datos del servidor. Es una decisión de privacidad y de sencillez: sin cuentas, sin registros, sin datos personales que custodiar.
 - **Cabecera honesta.** El chat está etiquetado con el modelo que responde: modelo base, 2.999.975.936 tokens, validación ES 3,17 y EN 3,11, continúa texto y no está ajustado a instrucciones. Nada de nombres misteriosos ni de disfrazarlo de asistente.
 
@@ -79,7 +79,13 @@ Y respondió mal, tal cual. Sus primeras continuaciones reales, el 29 de diciemb
 
 > En inglés: «a,ro, c, d, e, f,et,un, gra…»
 
-Fíjate en lo que se ve ahí: mezcla de español e inglés, palabras inventadas y bucles de repetición. No es un fallo del despliegue —la conversión se verificó contra una pasada independiente con los mismos pesos y los cinco tokens más probables coincidieron—; es lo que cabe esperar de un modelo base de 144.988.032 parámetros sin ajuste por instrucciones. Continúa texto como puede, no conversa como un asistente. Contarlo así, sin maquillar, también es parte del proyecto.
+La primera explicación que dimos fue la cómoda: mezcla de idiomas, palabras inventadas y bucles, «lo que cabe esperar de un modelo base pequeño sin ajuste por instrucciones». La conversión se había verificado contra una pasada independiente con los mismos pesos y los cinco tokens más probables coincidieron, así que el despliegue parecía inocente. Jon probó el chat y dijo la frase que lo cambió todo: **«Esto no tiene mucho sentido»**. Tenía razón, y era peor de lo que un modelo con pérdida de validación 3,17 en español y 3,11 en inglés debería escribir.
+
+El diagnóstico, con números, fue este. Sobre textos fijos de prosa normal, el modelo desplegado daba una pérdida de **7,43 en español y 7,32 en inglés**, muy lejos de su nota de examen. Y el checkpoint original, sin convertir, daba 9,83 y 9,64 sobre los mismos textos: el GGUF era una copia fiel… de un sistema equivocado. La causa estaba en las tijeras del capítulo 3: la conversión a GGUF y el probador del aula usaban el **tokenizador provisional** de la primera oleada del proyecto, no el **definitivo** entrenado en la sesión de datos, con el que se habían troceado los 2.866 millones de tokens únicos. Ambos tokenizadores tienen 32.768 piezas y 32.507 fusiones, pero solo **345 piezas comparten el mismo número de identidad**. El modelo había aprendido en un espacio de números y le estábamos hablando en otro: recibía números revueltos y respondía en números revueltos.
+
+Con el tokenizador definitivo, la pérdida sobre los mismos textos cayó a **2,63 en español y 2,32 en inglés**, y el GGUF reconvertido midió 2,84 y 2,31 en llama.cpp. Y ROOT empezó a escribir como lo que es. En español, continuando en modo voraz —siempre la pieza más probable—: «se convierte en un lenguaje de signos. El Modelo ROOT es un lenguaje de signos que se utiliza para representar la realidad…». En inglés: «it is called a model. The model is a set of rules that govern how a language model learns…». Por la API pública del aula, con temperatura 0,8: «se transforma en una estructura sintáctica, en un lenguaje que se adapta a la comunicación…», a 116,7 tokens por segundo. Coherente en los dos idiomas, con sus límites de modelo base: si genera mucho texto puede caer en bucles de repetición, y no obedece instrucciones, porque nadie le ha enseñado a hacerlo.
+
+La lección vale más que el susto, y es doble. Primera: **verificar contra la realidad, no solo entre dos copias del mismo error**. Que los cinco tokens más probables coincidieran entre el checkpoint y el GGUF solo probaba que la copia era fiel, no que el sistema completo fuera correcto; la prueba que faltaba era medir la pérdida del artefacto desplegado sobre texto conocido y compararla con la validación del entrenamiento. Segunda: **dos ficheros con el mismo tamaño no son el mismo fichero**. Un tokenizador no se identifica por su número de piezas; hay que verificar su identidad —por ejemplo, con una huella o *hash* de su vocabulario— contra el manifiesto de la sesión de datos antes de convertir. Contarlo así, sin maquillar y corrigiendo la explicación anterior, también es parte del proyecto.
 
 ## Los límites: lo que ROOT no será
 
@@ -122,7 +128,7 @@ Si lo miras en conjunto, el viaje de ROOT tiene tres grandes momentos:
 
 Cada momento tiene su herramienta de comprobación: la pérdida y la validación en el primero —ES 3,1707 y EN 3,1062 al final—, la batería fija si algún día se hace el segundo, y la cabecera honesta con paso y pérdidas en el tercero.
 
-Este capítulo ya cuenta resultados reales completos: el entrenamiento terminó, el *checkpoint* final está respaldado fuera de Kaggle, el chat responde en CPU a 105,7 tokens por segundo en español y 109,2 en inglés, y sus primeras respuestas fueron torpes, como corresponde a un modelo base pequeño. El ajuste por instrucciones queda como fase siguiente solo si Jon lo pide.
+Este capítulo ya cuenta resultados reales completos: el entrenamiento terminó, el *checkpoint* final está respaldado fuera de Kaggle, el chat responde en CPU a unos 118 tokens por segundo en español e inglés, y sus primeras respuestas fueron ensalada por un tokenizador equivocado, corregido el mismo día tras el aviso de Jon; con el tokenizador definitivo escribe texto coherente en español e inglés, como corresponde a un modelo base de su tamaño. El ajuste por instrucciones queda como fase siguiente solo si Jon lo pide.
 
 ## Lo que debes recordar de este capítulo
 

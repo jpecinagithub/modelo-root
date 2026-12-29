@@ -10,7 +10,7 @@ Un parámetro, en este capítulo, no es una de las ruedecitas internas del model
 
 Este capítulo presenta los mandos que más inciden, explica qué hace cada uno con ejemplos cotidianos y describe el método de aprendizaje del laboratorio. No hace falta saber programar para seguirlo. Hace falta curiosidad.
 
-Una precisión de fecha, para no mezclar lo real con lo esperado: el entrenamiento de ROOT terminó el **29 de diciembre de 2026**, con su curva real de validación de **115 puntos** y sus checkpoints guardados. Ese mismo día se completaron el chat y el despliegue en Oracle, con velocidad medida en CPU de 105,7 tokens por segundo en español y 109,2 en inglés. Este capítulo distingue con cuidado entre lo que ya es real —el modelo entrenado, sus checkpoints, su curva y sus primeras respuestas torpes— y lo que sigue siendo diseño del laboratorio.
+Una precisión de fecha, para no mezclar lo real con lo esperado: el entrenamiento de ROOT terminó el **29 de diciembre de 2026**, con su curva real de validación de **115 puntos** y sus checkpoints guardados. Ese mismo día se completaron el chat y el despliegue en Oracle, con velocidad medida en CPU de unos 118 tokens por segundo en español e inglés. Este capítulo distingue con cuidado entre lo que ya es real —el modelo entrenado, sus checkpoints, su curva y sus primeras respuestas, ensalada primero por un tokenizador equivocado y coherentes tras corregirlo— y lo que sigue siendo diseño del laboratorio.
 
 ## El método: predice antes de ver
 
@@ -52,7 +52,7 @@ Es un mando sencillo, pero con consecuencias que se notan:
 - Si es **muy larga**, el modelo puede enrollarse, repetirse o irse por las ramas. Los modelos pequeños, como ROOT, tienden a perder el hilo en textos largos.
 - El punto justo depende de lo que pidas: una frase para completar un titular, varios cientos de tokens para un cuento corto.
 
-También hay una razón práctica: generar tokens cuesta tiempo. En el servidor de Oracle, donde ROOT quedó desplegado el 29 de diciembre de 2026, una respuesta larga tarda más en llegar que una corta: a los 105,7-109,2 tokens por segundo medidos, ochenta tokens llegan en menos de un segundo. La longitud máxima es también un mando de paciencia.
+También hay una razón práctica: generar tokens cuesta tiempo. En el servidor de Oracle, donde ROOT quedó desplegado el 29 de diciembre de 2026, una respuesta larga tarda más en llegar que una corta: a los ~118 tokens por segundo medidos, ochenta tokens llegan en menos de un segundo. La longitud máxima es también un mando de paciencia.
 
 ## Mando 3: la velocidad de aprendizaje
 
@@ -107,7 +107,7 @@ Recuerda que durante el entrenamiento se guardaron fotos del modelo, los checkpo
 
 El laboratorio por checkpoint está pensado para hacer esto: escribir **el mismo comienzo de texto** —el mismo *prompt*, en la jerga— y ver cómo lo continúa el modelo en cada momento de su vida.
 
-Por ejemplo, con el comienzo «La capital de España es», la comparación entre un checkpoint temprano, uno intermedio y el final mostraría, con salidas reales del modelo real, cómo fue cambiando su manera de continuar la frase. Este capítulo no escribe esas continuaciones de memoria ni las inventa a modo de ilustración: las respuestas que se citen serán las que el modelo dé de verdad, etiquetadas con el checkpoint del que salen. Las primeras del checkpoint final, el 29 de diciembre de 2026, ya mostraron la torpeza esperable de un modelo base pequeño.
+Por ejemplo, con el comienzo «La capital de España es», la comparación entre un checkpoint temprano, uno intermedio y el final mostraría, con salidas reales del modelo real, cómo fue cambiando su manera de continuar la frase. Este capítulo no escribe esas continuaciones de memoria ni las inventa a modo de ilustración: las respuestas que se citen serán las que el modelo dé de verdad, etiquetadas con el checkpoint del que salen. Las primeras del checkpoint final, el 29 de diciembre de 2026, salieron rotas por un tokenizador equivocado en el despliegue y coherentes tras corregirlo el mismo día; ni lo uno ni lo otro era el checkpoint, era el sistema que lo rodeaba.
 
 La potencia educativa de esta pieza es enorme. No te cuentan que el modelo aprende: lo ves aprender, foto a foto, con el mismo ejemplo, y puedes contrastarlo con la curva real de 115 puntos. Es como ver crecer a una planta en cámara rápida, pero con frases.
 
@@ -133,7 +133,7 @@ Fíjate en que este capítulo ha distinguido todo el rato entre tres cosas:
 
 Esta distinción es la regla de oro del aula y de este libro. Mezclar las tres cosas sería muy fácil y muy tentador: una simulación bonita parece un resultado, y una expectativa optimista parece un dato. Pero un proyecto educativo que mezcla lo real con lo imaginado enseña justo lo contrario de lo que pretende.
 
-Por eso cada pieza del laboratorio lleva su etiqueta visible. Si es simulación, lo dice. Si es el modelo real, dice de qué checkpoint sale. Y lo que se completó el 29 de diciembre de 2026 —el chat y el despliegue en Oracle— se cuenta con sus medidas reales: 105,7 tokens por segundo en español, 109,2 en inglés y unos 216 MiB de RAM.
+Por eso cada pieza del laboratorio lleva su etiqueta visible. Si es simulación, lo dice. Si es el modelo real, dice de qué checkpoint sale. Y lo que se completó el 29 de diciembre de 2026 —el chat y el despliegue en Oracle— se cuenta con sus medidas reales: unos 118 tokens por segundo en español e inglés y unos 216 MiB de RAM.
 
 ## Lo que debes recordar de este capítulo
 
@@ -145,4 +145,4 @@ Por eso cada pieza del laboratorio lleva su etiqueta visible. Si es simulación,
 - El contexto de ROOT es de 1.024 tokens: lo que sale de la ventana, el modelo deja de verlo.
 - El laboratorio por checkpoint muestra el mismo prompt en distintos momentos del aprendizaje; los checkpoints y la curva real de 115 puntos ya existen desde el cierre del entrenamiento, el 29 de diciembre de 2026.
 - Atención y embeddings se mostrarán solo con datos reales del modelo ya entrenado y desplegado.
-- Real, simulado y esperado van siempre etiquetados por separado; el chat responde desde el 29 de diciembre de 2026 con el modelo base real, torpe y sin disfraz.
+- Real, simulado y esperado van siempre etiquetados por separado; el chat responde desde el 29 de diciembre de 2026 con el modelo base real, sin disfraz, tras corregirse el tokenizador equivocado de su primer despliegue.

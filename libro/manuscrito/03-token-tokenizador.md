@@ -51,7 +51,7 @@ Fíjate en una consecuencia importante: el tokenizador aprende de la mezcla de t
 
 ## Un ejemplo real, medido
 
-Dejemos el juguete y vayamos a una medida real del tokenizador de ROOT, tal como se puede comprobar en el probador del aula.
+Dejemos el juguete y vayamos a una medida real del tokenizador de ROOT, tal como se puede comprobar en el probador del aula. Una advertencia de honestidad que este libro se ganó a pulso el 29 de diciembre de 2026: durante unas horas, el probador del aula y el chat usaron por error un tokenizador provisional de la primera oleada del proyecto en vez del definitivo entrenado en la sesión de datos. Ambos tenían 32.768 piezas, pero solo 345 compartían el mismo número de identidad, y el modelo respondió ensalada hasta que se corrigió (la historia completa está en el capítulo del chatbot). Los conteos de este capítulo están remedidos con el tokenizador definitivo, el que troceó los datos de entrenamiento; en el ejemplo que sigue, el resultado no cambió: 8 tokens en español y 9 en inglés, igual que con el provisional. Que el conteo coincidiera no significaba que las tijeras fueran las mismas: dos ficheros con el mismo tamaño no son el mismo fichero.
 
 La frase:
 

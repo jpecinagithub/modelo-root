@@ -79,13 +79,13 @@ El Modelo ROOT es ahora un **modelo base** bilingüe de 144.988.032 parámetros,
 
 ## Qué viene ahora
 
-El 29 de diciembre de 2026 se completó la fase siguiente: **convertir el modelo a GGUF Q8_0 —155.297.280 bytes, 110 tensores, paso 11.444—, desplegarlo en CPU en el servidor Oracle y abrir el chat del aula**, etiquetado como modelo base con sus cifras reales: 2.999.975.936 tokens, validación ES 3,17 / EN 3,11. La velocidad medida a través del chat público fue de 105,7 tokens por segundo en español y 109,2 en inglés, con unos 216 MiB de RAM; llama.cpp escucha solo en 127.0.0.1:3971, con 2 CPU, límite de 1 GB, cola de 1 y límites por IP, sin exponer la inferencia a internet.
+El 29 de diciembre de 2026 se completó la fase siguiente: **convertir el modelo a GGUF Q8_0 —155.295.552 bytes, 110 tensores, paso 11.444—, desplegarlo en CPU en el servidor Oracle y abrir el chat del aula**, etiquetado como modelo base con sus cifras reales: 2.999.975.936 tokens, validación ES 3,17 / EN 3,11. La velocidad medida a través del chat público fue de unos 118 tokens por segundo en español e inglés, con unos 216 MiB de RAM; llama.cpp escucha solo en 127.0.0.1:3971, con 2 CPU, límite de 1 GB, cola de 1 y límites por IP, sin exponer la inferencia a internet.
 
-Las primeras respuestas reales fueron torpes —«La raíz del, un memory, un vur, c vur…»; «a,ro, c, d, e, f,et,un, gra…»—, con mezclas de idiomas y bucles. No es un fallo del despliegue: la conversión se verificó contra una pasada independiente y los cinco tokens más probables coincidieron. Es un modelo base de 145 millones de parámetros sin ajuste por instrucciones. Esa sería la fase siguiente, solo si Jon lo pide.
+Las primeras respuestas reales fueron ensalada —«La raíz del, un memory, un vur, c vur…»; «a,ro, c, d, e, f,et,un, gra…»— y este diario las contó al principio como torpeza de modelo base pequeño. Era un error nuestro, detectado porque Jon probó el chat y dijo «Esto no tiene mucho sentido»: el despliegue usaba el tokenizador provisional en vez del definitivo de la sesión de datos (32.768 piezas en ambos, solo 345 con el mismo número). Pérdida desplegada 7,43/7,32 frente a validación 3,17/3,11; corregido el tokenizador, 2,63/2,32 sobre los mismos textos y respuestas coherentes en español e inglés el mismo día. La lección queda en el diario: verificar contra la realidad, no solo entre dos copias del mismo error; dos ficheros con el mismo tamaño no son el mismo fichero. ROOT sigue siendo un modelo base sin ajuste por instrucciones —bucles si genera mucho, obediencia ninguna— y esa sería la fase siguiente, solo si Jon lo pide.
 
 A partir de ahí, el futuro honesto es este, en orden:
 
-1. **Evaluar más muestras.** La velocidad en CPU ya está medida —105,7 tokens por segundo en español y 109,2 en inglés— y el tamaño Q8_0 también; Q4_K_M no cabe en la dimensión 896. Queda registrar aciertos y fallos con más ejemplos.
+1. **Evaluar más muestras.** La velocidad en CPU ya está medida —unos 118 tokens por segundo en español e inglés— y el tamaño Q8_0 también; Q4_K_M no cabe en la dimensión 896. Queda registrar aciertos y fallos con más ejemplos.
 3. **Valorar un ajuste por instrucciones, solo si Jon lo decide.** Un modelo base continúa texto; convertirlo en algo que responda como asistente exigiría datos de instrucciones adecuados y una decisión expresa. No está decidido ni se da por hecho.
 3. **Actualizar este libro.** Si la evaluación o un ajuste aportan cifras nuevas, habrá actualización en Kindle con lo medido, igual que este capítulo se ha reescrito al cerrarse el entrenamiento y el despliegue.
 
@@ -99,7 +99,7 @@ Un modelo de casi 145 millones de parámetros, entrenado con 3.000 millones de t
 
 ¿Qué puede hacer, entonces, ROOT?
 
-- Continuar texto en español e inglés, aunque al nacer lo haga con torpeza, mezclas y bucles, como mostraron sus primeras respuestas reales.
+- Continuar texto coherente en español e inglés, como mostró tras corregirse el tokenizador equivocado de su primer despliegue; con bucles posibles si genera mucho, como corresponde a un modelo base pequeño.
 - Mostrar, en sus continuaciones, parte de la gramática y del vocabulario aprendidos, sin la fiabilidad de un asistente.
 - Mostrar, a escala visible, los fenómenos que estudia este libro: tokens, atención, pérdida, cuantización.
 - Servir como banco de pruebas para experimentar sin coste.

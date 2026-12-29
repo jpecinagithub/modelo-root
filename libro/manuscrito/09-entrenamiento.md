@@ -198,7 +198,7 @@ Conviene cerrar el capítulo separando lo medido de lo que la pérdida no dice.
 
 Lo medido es esto: la validación en español bajó de 6,2961 en el paso 100 a 3,1707 en el paso final, y la de inglés, de 6,2752 a 3,1062. Las dos lenguas bajaron a la par, sin que una se quedara atrás, y la mejor nota combinada fue 3,1382. La pérdida de entrenamiento final fue 2,9007.
 
-Lo que eso **no** garantiza es que el modelo diga la verdad o sea útil como asistente. La pérdida mide si predice bien texto parecido al de entrenamiento; nada más. El 29 de diciembre de 2026 se completaron el chat y el despliegue en Oracle. La velocidad medida en CPU fue de 105,7 tokens por segundo en español y 109,2 en inglés, y las primeras respuestas reales fueron torpes, con mezclas de idiomas y bucles: la nota de validación mide predicción de texto, no obediencia ni verdad.
+Lo que eso **no** garantiza es que el modelo diga la verdad o sea útil como asistente. La pérdida mide si predice bien texto parecido al de entrenamiento; nada más. El 29 de diciembre de 2026 se completaron el chat y el despliegue en Oracle. La velocidad medida en CPU fue de unos 118 tokens por segundo en español e inglés, y las primeras respuestas reales fueron ensalada por un tokenizador equivocado en el despliegue —pérdida desplegada 7,43/7,32 frente a la validación 3,17/3,11—, corregido el mismo día con respuestas ya coherentes: la nota de validación mide predicción de texto, no obediencia ni verdad, y tampoco protege de un error de despliegue.
 
 Un libro honesto no inventa el final antes de que ocurra. Este entrenamiento ya ocurrió, y su final tiene números y fechas: 11.444 pasos, 2.999.975.936 tokens y cierre el 29 de diciembre de 2026.
 
